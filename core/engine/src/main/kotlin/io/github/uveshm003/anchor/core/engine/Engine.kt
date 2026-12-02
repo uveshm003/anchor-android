@@ -111,14 +111,20 @@ object Engine {
         }
     }
 
-    /** Ends only the session this trigger started, and only if its exit rule is "ends with its trigger". */
+    /**
+     * A trigger's end ends only the session it started, and only if that session ends with its trigger. If another
+     * of its mode's triggers is still on (roaming to another access point, plugged in when the schedule ends), the
+     * session carries on under that trigger instead.
+     */
     private fun triggerEnded(state: EngineState, key: TriggerKey, env: Environment): Transition {
         val noted = state.copy(activeTriggers = state.activeTriggers - key, spentTriggers = state.spentTriggers - key)
-        val active = state.active
-        return if (active != null && active.trigger == key && active.session.exitRule == ExitRule.TriggerEnds) {
-            end(noted, active, SessionEnd.TriggerEnded, env)
+        val active = state.active?.takeIf { it.trigger == key && it.session.exitRule == ExitRule.TriggerEnds }
+            ?: return Transition(noted, emptyList(), Outcome.TriggersChanged)
+        val handover = noted.activeTriggers.filter { Triggers.matches(it, active.mode) }.minByOrNull { it.toString() }
+        return if (handover != null) {
+            Transition(noted.copy(active = active.copy(trigger = handover)), emptyList(), Outcome.TriggersChanged)
         } else {
-            Transition(noted, emptyList(), Outcome.TriggersChanged)
+            end(noted, active, SessionEnd.TriggerEnded, env)
         }
     }
 

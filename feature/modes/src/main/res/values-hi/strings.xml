@@ -97,4 +97,5 @@
     <string name="feature_modes_exit_any_trigger">ट्रिगर खत्म होने पर</string>
     <string name="feature_modes_exit_any_trigger_body">जिससे शुरू हुआ वह रुकते ही अपने-आप खत्म होता है: शेड्यूल पूरा होने या फ़ोन निकालने पर।</string>
     <string name="feature_modes_exit_usb_body">फ़ोन निकालते ही अपने-आप खत्म होता है।</string>
+    <string name="feature_modes_missing_background_location">लोकेशन के लिए “हर समय अनुमति दें” चाहिए</string>
 </resources>

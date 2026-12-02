@@ -97,4 +97,5 @@
     <string name="feature_modes_exit_any_trigger">When its trigger ends</string>
     <string name="feature_modes_exit_any_trigger_body">Ends by itself when whatever started it stops: the schedule is over or the phone is unplugged.</string>
     <string name="feature_modes_exit_usb_body">Ends by itself when the phone is unplugged.</string>
+    <string name="feature_modes_missing_background_location">Needs location “Allow all the time”</string>
 </resources>

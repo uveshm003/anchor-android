@@ -16,6 +16,9 @@ interface ProcessWatcher {
     fun start()
 
     fun stop()
+
+    /** Re-reads the current state if started (e.g. after a mode gained this trigger); no-op otherwise. */
+    fun refresh()
 }
 
 /**

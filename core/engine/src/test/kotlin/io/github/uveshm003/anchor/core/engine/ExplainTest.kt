@@ -73,6 +73,7 @@ class ExplainTest {
         assertThat(Explain.needs(everything)).containsExactly(
             TriggerPermission.ActivityRecognition,
             TriggerPermission.Location,
+            TriggerPermission.BackgroundLocation,
             TriggerPermission.NearbyDevices,
         )
     }

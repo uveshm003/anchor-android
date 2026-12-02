@@ -60,6 +60,13 @@ internal class UsbPowerWatcher @Inject constructor(
     }
 
     @Synchronized
+    override fun refresh() {
+        if (!registered) return
+        stop()
+        start()
+    }
+
+    @Synchronized
     private fun onPlugged(plugged: Int) {
         val now = isComputer(plugged)
         if (now == usb) return
