@@ -95,7 +95,21 @@
     <string name="feature_modes_usb">Connected to a computer</string>
     <string name="feature_modes_usb_body">Starts while the phone is plugged into a computer by USB, and only while blocking is on. Some USB wall chargers count as a computer.</string>
     <string name="feature_modes_exit_any_trigger">When its trigger ends</string>
-    <string name="feature_modes_exit_any_trigger_body">Ends by itself when whatever started it stops: the schedule is over or the phone is unplugged.</string>
+    <string name="feature_modes_exit_any_trigger_body">Ends by itself once none of its triggers is on any more.</string>
     <string name="feature_modes_exit_usb_body">Ends by itself when the phone is unplugged.</string>
+    <string name="feature_modes_wifi">Wi-Fi network</string>
+    <string name="feature_modes_wifi_body">Starts while connected to a Wi-Fi network you choose, and only while blocking is on.</string>
+    <string name="feature_modes_wifi_any">“%1$s” · any access point</string>
+    <string name="feature_modes_wifi_ap">“%1$s” · this access point only</string>
+    <string name="feature_modes_wifi_location_why">Android treats Wi-Fi network names as location data. Allow precise location so Anchor can read the name. It never leaves your phone.</string>
+    <string name="feature_modes_wifi_allow_location">Allow location</string>
+    <string name="feature_modes_wifi_background_why">To start this mode while Anchor is closed, choose “%1$s” for location on the next screen.</string>
+    <string name="feature_modes_wifi_allow_background">Choose “%1$s”</string>
+    <string name="feature_modes_wifi_always_fallback">Allow all the time</string>
+    <string name="feature_modes_wifi_not_connected">Connect to the Wi-Fi network you want, then come back here.</string>
+    <string name="feature_modes_wifi_use_any">Any access point of “%1$s”</string>
+    <string name="feature_modes_wifi_use_ap">This access point only</string>
+    <string name="feature_modes_wifi_elsewhere">You’re connected to “%1$s” now, so this mode won’t start until you’re back.</string>
+    <string name="feature_modes_exit_wifi_body">Ends by itself when the phone leaves that Wi-Fi network.</string>
     <string name="feature_modes_missing_background_location">Needs location “Allow all the time”</string>
 </resources>

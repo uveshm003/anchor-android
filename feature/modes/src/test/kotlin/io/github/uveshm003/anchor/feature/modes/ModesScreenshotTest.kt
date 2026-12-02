@@ -1,9 +1,11 @@
 package io.github.uveshm003.anchor.feature.modes
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import io.github.uveshm003.anchor.core.data.platform.WifiConnection
 import io.github.uveshm003.anchor.core.data.repository.InstalledApp
 import io.github.uveshm003.anchor.core.designsystem.theme.AnchorTheme
 import io.github.uveshm003.anchor.core.engine.ModeStatus
@@ -22,11 +24,14 @@ import io.github.uveshm003.anchor.core.screenshottesting.ScreenshotDevice
 import io.github.uveshm003.anchor.core.screenshottesting.ScreenshotRule
 import io.github.uveshm003.anchor.core.screenshottesting.ScreenshotVariant
 import io.github.uveshm003.anchor.feature.modes.editor.AppPickerScreen
+import io.github.uveshm003.anchor.feature.modes.editor.AutomaticSection
+import io.github.uveshm003.anchor.feature.modes.editor.LocationAccess
 import io.github.uveshm003.anchor.feature.modes.editor.ModeDraft
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorActions
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorScreen
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorUiState
 import io.github.uveshm003.anchor.feature.modes.editor.ScheduleDraft
+import io.github.uveshm003.anchor.feature.modes.editor.WifiDraft
 import io.github.uveshm003.anchor.feature.modes.list.ModesScreen
 import io.github.uveshm003.anchor.feature.modes.list.ModesUiState
 import io.github.uveshm003.anchor.feature.modes.templates.TemplateChooser
@@ -112,6 +117,35 @@ class ModesScreenshotTest(private val variant: ScreenshotVariant) {
 
     @Test
     fun modeEditorSchedule() = capture("mode_editor_schedule") { ModeEditorScreen(scheduled, ModeEditorActions()) }
+
+    @Test
+    fun modeEditorWifiLocation() = capture("mode_editor_wifi_location") {
+        Surface { AutomaticSection(editor.copy(wifiSetup = true, location = LocationAccess.None)) {} }
+    }
+
+    @Test
+    fun modeEditorWifiChoose() = capture("mode_editor_wifi_choose") {
+        val choosing = editor.copy(
+            wifiSetup = true,
+            location = LocationAccess.WhileOpen,
+            currentWifi = WifiConnection("Office", "aa:bb:cc:dd:ee:01"),
+        )
+        Surface { AutomaticSection(choosing) {} }
+    }
+
+    @Test
+    fun modeEditorWifiChosen() = capture("mode_editor_wifi_chosen") {
+        val chosen = editor.copy(
+            draft = editor.draft.copy(
+                timerMinutes = null,
+                wifi = WifiDraft("Office", "aa:bb:cc:dd:ee:01"),
+                endsWithTrigger = true,
+            ),
+            location = LocationAccess.Always,
+            currentWifi = WifiConnection("Office", "aa:bb:cc:dd:ee:01"),
+        )
+        Surface { AutomaticSection(chosen) {} }
+    }
 
     @Test
     fun modeEditorUsb() = capture("mode_editor_usb") {

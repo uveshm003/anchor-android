@@ -95,7 +95,21 @@
     <string name="feature_modes_usb">कंप्यूटर से जुड़ा होने पर</string>
     <string name="feature_modes_usb_body">फ़ोन USB से कंप्यूटर में लगा होने पर शुरू होता है, और सिर्फ़ तब जब ब्लॉक करना चालू हो। कुछ USB वॉल चार्जर भी कंप्यूटर गिने जाते हैं।</string>
     <string name="feature_modes_exit_any_trigger">ट्रिगर खत्म होने पर</string>
-    <string name="feature_modes_exit_any_trigger_body">जिससे शुरू हुआ वह रुकते ही अपने-आप खत्म होता है: शेड्यूल पूरा होने या फ़ोन निकालने पर।</string>
+    <string name="feature_modes_exit_any_trigger_body">जब इसका कोई भी ट्रिगर चालू न रहे, तब अपने-आप खत्म होता है।</string>
     <string name="feature_modes_exit_usb_body">फ़ोन निकालते ही अपने-आप खत्म होता है।</string>
+    <string name="feature_modes_wifi">वाई-फ़ाई नेटवर्क</string>
+    <string name="feature_modes_wifi_body">आपके चुने वाई-फ़ाई नेटवर्क से जुड़े रहने पर शुरू होता है, और सिर्फ़ तब जब ब्लॉक करना चालू हो।</string>
+    <string name="feature_modes_wifi_any">“%1$s” · कोई भी एक्सेस पॉइंट</string>
+    <string name="feature_modes_wifi_ap">“%1$s” · सिर्फ़ यह एक्सेस पॉइंट</string>
+    <string name="feature_modes_wifi_location_why">Android वाई-फ़ाई नेटवर्क के नाम को लोकेशन डेटा मानता है। नाम पढ़ने के लिए Anchor को सटीक लोकेशन की अनुमति दें। यह आपके फ़ोन से बाहर नहीं जाता।</string>
+    <string name="feature_modes_wifi_allow_location">लोकेशन की अनुमति दें</string>
+    <string name="feature_modes_wifi_background_why">Anchor बंद होने पर भी यह मोड शुरू हो, इसके लिए अगली स्क्रीन पर लोकेशन के लिए “%1$s” चुनें।</string>
+    <string name="feature_modes_wifi_allow_background">“%1$s” चुनें</string>
+    <string name="feature_modes_wifi_always_fallback">हर समय अनुमति दें</string>
+    <string name="feature_modes_wifi_not_connected">जिस वाई-फ़ाई नेटवर्क को चुनना है उससे जुड़ें, फिर यहाँ लौटें।</string>
+    <string name="feature_modes_wifi_use_any">“%1$s” का कोई भी एक्सेस पॉइंट</string>
+    <string name="feature_modes_wifi_use_ap">सिर्फ़ यह एक्सेस पॉइंट</string>
+    <string name="feature_modes_wifi_elsewhere">आप अभी “%1$s” से जुड़े हैं, इसलिए वापस आने तक यह मोड शुरू नहीं होगा।</string>
+    <string name="feature_modes_exit_wifi_body">फ़ोन के उस वाई-फ़ाई नेटवर्क से हटते ही अपने-आप खत्म होता है।</string>
     <string name="feature_modes_missing_background_location">लोकेशन के लिए “हर समय अनुमति दें” चाहिए</string>
 </resources>

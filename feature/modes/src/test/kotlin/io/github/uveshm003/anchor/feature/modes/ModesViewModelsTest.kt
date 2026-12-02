@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.github.uveshm003.anchor.core.common.time.TestClock
+import io.github.uveshm003.anchor.core.data.platform.WifiConnection
 import io.github.uveshm003.anchor.core.data.repository.InstalledApp
 import io.github.uveshm003.anchor.core.engine.EngineState
 import io.github.uveshm003.anchor.core.engine.ModeStatus
@@ -30,12 +31,15 @@ import io.github.uveshm003.anchor.core.testing.data.FakeSessionRepository
 import io.github.uveshm003.anchor.core.testing.data.FakeSettingsRepository
 import io.github.uveshm003.anchor.feature.modes.editor.EditorSources
 import io.github.uveshm003.anchor.feature.modes.editor.ExitChoice
+import io.github.uveshm003.anchor.feature.modes.editor.LocationAccess
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorEffect
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorViewModel
 import io.github.uveshm003.anchor.feature.modes.editor.ScheduleDraft
 import io.github.uveshm003.anchor.feature.modes.editor.TriggerChange
+import io.github.uveshm003.anchor.feature.modes.editor.WifiDraft
 import io.github.uveshm003.anchor.feature.modes.list.ModesEffect
 import io.github.uveshm003.anchor.feature.modes.list.ModesViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -121,11 +125,14 @@ class ModesViewModelsTest {
         handle: SavedStateHandle = SavedStateHandle(mapOf("modeId" to modeId)),
         anchorRepo: FakeAnchorRepository = FakeAnchorRepository(),
         device: FakeDeviceSetup = FakeDeviceSetup(),
+        wifi: MutableStateFlow<WifiConnection?> = MutableStateFlow(null),
     ) = ModeEditorViewModel(
         handle,
         repo,
         settings,
-        EditorSources(FakeInstalledAppsRepository(apps), anchorRepo, { setOf("com.android.dialer") }, clock, device),
+        EditorSources(FakeInstalledAppsRepository(apps), anchorRepo, { setOf("com.android.dialer") }, clock, device) {
+            wifi
+        },
     )
 
     @Test
@@ -319,6 +326,57 @@ class ModesViewModelsTest {
             while (state.loading) state = awaitItem()
             assertThat(state.draft.usb).isTrue()
             again.setTrigger(TriggerChange.Usb(on = false))
+            assertThat(expectMostRecentItem().draft.endsWithTrigger).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun wifi_setup_follows_location_access_and_saves_the_chosen_access_point() = runTest {
+        val repo = FakeModeRepository()
+        val device = FakeDeviceSetup(denied = setOf(TriggerPermission.Location, TriggerPermission.BackgroundLocation))
+        val wifi = MutableStateFlow<WifiConnection?>(WifiConnection("Office", "aa:bb:cc:dd:ee:01"))
+        val vm = editor(repo = repo, device = device, wifi = wifi)
+        vm.uiState.test {
+            while (awaitItem().loading) Unit
+            vm.setName("Office")
+            vm.setTrigger(TriggerChange.WifiSetup(open = true))
+            var state = expectMostRecentItem()
+            assertThat(state.wifiSetup).isTrue()
+            assertThat(state.location).isEqualTo(LocationAccess.None)
+            assertThat(state.currentWifi).isNull() // hidden without precise location
+
+            device.denied = setOf(TriggerPermission.BackgroundLocation) // "While using the app"
+            vm.setTrigger(TriggerChange.WifiSetup(open = true)) // after the permission result
+            state = expectMostRecentItem()
+            assertThat(state.location).isEqualTo(LocationAccess.WhileOpen)
+            assertThat(state.currentWifi).isEqualTo(WifiConnection("Office", "aa:bb:cc:dd:ee:01"))
+
+            device.denied = emptySet()
+            vm.setTrigger(TriggerChange.WifiSetup(open = true))
+            assertThat(expectMostRecentItem().location).isEqualTo(LocationAccess.Always)
+
+            vm.setTrigger(TriggerChange.Wifi(WifiDraft("Office", "aa:bb:cc:dd:ee:01")))
+            vm.setExit(ExitChoice.TriggerEnds)
+            state = expectMostRecentItem()
+            assertThat(state.wifiSetup).isFalse()
+            assertThat(state.draft.endsWithTrigger).isTrue()
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.effects.test {
+            vm.save()
+            awaitItem()
+        }
+        val saved = repo.getModes().single()
+        assertThat(saved.startTriggers).contains(StartTrigger.WifiNetwork("Office", "aa:bb:cc:dd:ee:01"))
+        assertThat(saved.exitRule).isEqualTo(ExitRule.TriggerEnds)
+
+        val again = editor(modeId = saved.id.value, repo = repo)
+        again.uiState.test {
+            var state = awaitItem()
+            while (state.loading) state = awaitItem()
+            assertThat(state.draft.wifi).isEqualTo(WifiDraft("Office", "aa:bb:cc:dd:ee:01"))
+            again.setTrigger(TriggerChange.Wifi(null))
             assertThat(expectMostRecentItem().draft.endsWithTrigger).isFalse()
             cancelAndIgnoreRemainingEvents()
         }

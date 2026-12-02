@@ -81,4 +81,6 @@ object AnchorIcons {
     @DrawableRes val Work = R.drawable.core_designsystem_ic_work
 
     @DrawableRes val Usb = R.drawable.core_designsystem_ic_usb
+
+    @DrawableRes val Wifi = R.drawable.core_designsystem_ic_wifi
 }

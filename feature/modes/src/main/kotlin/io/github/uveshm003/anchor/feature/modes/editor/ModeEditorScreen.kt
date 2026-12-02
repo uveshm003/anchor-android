@@ -312,11 +312,17 @@ private fun ChipRow(content: @Composable () -> Unit) {
 /** "Ends when its trigger ends", worded for the mode's automatic triggers. */
 @Composable
 private fun TriggerExitChoice(draft: ModeDraft, onSelect: () -> Unit) {
-    val (title, body) = when {
-        draft.schedule == null -> R.string.feature_modes_exit_any_trigger to R.string.feature_modes_exit_usb_body
-        !draft.usb -> R.string.feature_modes_exit_trigger to R.string.feature_modes_exit_trigger_body
-        else -> R.string.feature_modes_exit_any_trigger to R.string.feature_modes_exit_any_trigger_body
+    val only = listOfNotNull(
+        R.string.feature_modes_exit_trigger_body.takeIf { draft.schedule != null },
+        R.string.feature_modes_exit_usb_body.takeIf { draft.usb },
+        R.string.feature_modes_exit_wifi_body.takeIf { draft.wifi != null },
+    ).singleOrNull()
+    val title = if (only == R.string.feature_modes_exit_trigger_body) {
+        R.string.feature_modes_exit_trigger
+    } else {
+        R.string.feature_modes_exit_any_trigger
     }
+    val body = only ?: R.string.feature_modes_exit_any_trigger_body
     Choice(stringResource(title), stringResource(body), draft.endsWithTrigger, onSelect)
 }
 
