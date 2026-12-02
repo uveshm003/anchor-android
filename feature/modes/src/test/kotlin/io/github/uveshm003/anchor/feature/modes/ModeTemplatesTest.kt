@@ -20,6 +20,7 @@ import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorEffect
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorViewModel
 import io.github.uveshm003.anchor.feature.modes.templates.ModeTemplate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -60,7 +61,7 @@ class ModeTemplatesTest {
                 FakeSettingsRepository(),
                 EditorSources(FakeInstalledAppsRepository(apps), FakeAnchorRepository(), {
                     essentials
-                }, TestClock(), FakeDeviceSetup()),
+                }, TestClock(), FakeDeviceSetup(), { flowOf(null) }),
             )
             val state = vm.uiState.first { !it.loading }
             assertThat(state.dirty).isTrue() // nothing saved until the user saves

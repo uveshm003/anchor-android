@@ -39,7 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
-/** "Start automatically": schedule and USB (other triggers join as their adapters land). */
+/** "Start automatically": schedule, USB and Wi-Fi (other triggers join as their adapters land). */
 @Composable
 internal fun AutomaticSection(state: ModeEditorUiState, onTrigger: (TriggerChange) -> Unit) {
     val schedule = state.draft.schedule
@@ -59,6 +59,7 @@ internal fun AutomaticSection(state: ModeEditorUiState, onTrigger: (TriggerChang
             leadingIcon = AnchorIcons.Usb,
             trailing = ListRowTrailing.Switch(state.draft.usb) { on -> onTrigger(TriggerChange.Usb(on)) },
         )
+        WifiTrigger(state, onTrigger)
     }
 }
 

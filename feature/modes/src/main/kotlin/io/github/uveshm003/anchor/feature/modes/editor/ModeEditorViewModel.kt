@@ -7,12 +7,15 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.uveshm003.anchor.core.data.platform.DeviceSetup
 import io.github.uveshm003.anchor.core.data.platform.EssentialApps
+import io.github.uveshm003.anchor.core.data.platform.WifiConnection
+import io.github.uveshm003.anchor.core.data.platform.WifiNetworks
 import io.github.uveshm003.anchor.core.data.repository.AnchorRepository
 import io.github.uveshm003.anchor.core.data.repository.InstalledApp
 import io.github.uveshm003.anchor.core.data.repository.InstalledAppsRepository
 import io.github.uveshm003.anchor.core.data.repository.ModeRepository
 import io.github.uveshm003.anchor.core.data.repository.SettingsRepository
 import io.github.uveshm003.anchor.core.engine.Schedules
+import io.github.uveshm003.anchor.core.engine.TriggerPermission
 import io.github.uveshm003.anchor.core.model.Anchor
 import io.github.uveshm003.anchor.core.model.AnchorId
 import io.github.uveshm003.anchor.core.model.AppPolicy
@@ -29,6 +32,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +40,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -59,11 +65,31 @@ data class ModeDraft(
     val schedule: ScheduleDraft? = null,
     /** Starts automatically while connected to a computer by USB. */
     val usb: Boolean = false,
+    /** Starts automatically while connected to this Wi-Fi network (or access point). */
+    val wifi: WifiDraft? = null,
     /** Ends when the automatic trigger that started it ends. */
     val endsWithTrigger: Boolean = false,
 ) {
     /** It has at least one automatic start trigger. */
-    val automatic: Boolean get() = schedule != null || usb
+    val automatic: Boolean get() = schedule != null || usb || wifi != null
+}
+
+/** A Wi-Fi network; with [bssid], only that access point. */
+@Serializable
+data class WifiDraft(val ssid: String, val bssid: String? = null) {
+    fun toTrigger() = StartTrigger.WifiNetwork(ssid, bssid)
+}
+
+/** Location access for triggers that read location data (Wi-Fi names). */
+enum class LocationAccess {
+    /** No precise location: Wi-Fi names are hidden. */
+    None,
+
+    /** Only while Anchor is open. */
+    WhileOpen,
+
+    /** "Allow all the time": works while Anchor is closed. */
+    Always,
 }
 
 /** A change to the "Start automatically" section. */
@@ -73,6 +99,12 @@ sealed interface TriggerChange {
 
     /** "Connected to a computer" on or off. */
     data class Usb(val on: Boolean) : TriggerChange
+
+    /** Chooses the Wi-Fi network (or access point), or (null) turns the Wi-Fi trigger off. */
+    data class Wifi(val wifi: WifiDraft?) : TriggerChange
+
+    /** Shows or hides the Wi-Fi setup steps; also re-reads location access (after a permission result). */
+    data class WifiSetup(val open: Boolean) : TriggerChange
 }
 
 /** Days are ISO (1 = Monday); times are minutes after midnight. */
@@ -102,6 +134,7 @@ class EditorSources @Inject constructor(
     val essentialApps: EssentialApps,
     val clock: Clock,
     val device: DeviceSetup,
+    val wifi: WifiNetworks,
 )
 
 /** How a session of this mode ends. */
@@ -132,6 +165,11 @@ data class ModeEditorUiState(
     val nextScheduleStart: LocalDateTime? = null,
     /** False: schedules may run up to 10 minutes late until exact alarms are allowed. */
     val exactAlarms: Boolean = true,
+    /** The Wi-Fi setup steps are open (choosing a network). */
+    val wifiSetup: Boolean = false,
+    val location: LocationAccess = LocationAccess.None,
+    /** The network the phone is on now (null without precise location or Wi-Fi). */
+    val currentWifi: WifiConnection? = null,
 ) {
     val shownApps: List<InstalledApp>
         get() = if (query.isBlank()) apps else apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
@@ -154,17 +192,28 @@ class ModeEditorViewModel @Inject constructor(
     private var original = ModeDraft()
     private var existing: Mode? = null
 
-    val uiState: StateFlow<ModeEditorUiState> = combine(editor, sources.installedApps.apps, sources.anchors.anchors) {
-            state,
-            apps,
-            paired,
-        ->
+    /** Bumped after a permission result: location access and the current network are read again. */
+    private val accessChecks = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val currentWifi: Flow<WifiConnection?> = accessChecks.flatMapLatest {
+        if (sources.device.granted(TriggerPermission.Location)) sources.wifi.current() else flowOf(null)
+    }
+
+    val uiState: StateFlow<ModeEditorUiState> = combine(
+        editor,
+        sources.installedApps.apps,
+        sources.anchors.anchors,
+        currentWifi,
+    ) { state, apps, paired, wifi ->
         state.copy(
             apps = apps,
             anchors = paired,
             nextScheduleStart = state.draft.schedule?.takeIf { it.valid }?.let(::nextStart)
                 ?.atZone(sources.clock.zone)?.toLocalDateTime(),
             exactAlarms = sources.device.exactAlarmsAllowed(),
+            location = locationAccess(),
+            currentWifi = wifi,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), editor.value)
@@ -194,12 +243,22 @@ class ModeEditorViewModel @Inject constructor(
         edit { it.copy(icon = icon ?: it.icon, color = color ?: it.color) }
 
     /** Edits the automatic triggers; turning the last one off also drops "ends with its trigger". */
-    fun setTrigger(change: TriggerChange) = edit {
-        val next = when (change) {
-            is TriggerChange.Schedule -> it.copy(schedule = change.schedule)
-            is TriggerChange.Usb -> it.copy(usb = change.on)
+    fun setTrigger(change: TriggerChange) {
+        if (change is TriggerChange.WifiSetup) {
+            accessChecks.update { it + 1 }
+            editor.update { it.copy(wifiSetup = change.open) }
+            return
         }
-        next.copy(endsWithTrigger = next.endsWithTrigger && next.automatic)
+        if (change is TriggerChange.Wifi) editor.update { it.copy(wifiSetup = false) }
+        edit {
+            val next = when (change) {
+                is TriggerChange.Schedule -> it.copy(schedule = change.schedule)
+                is TriggerChange.Usb -> it.copy(usb = change.on)
+                is TriggerChange.Wifi -> it.copy(wifi = change.wifi)
+                is TriggerChange.WifiSetup -> it
+            }
+            next.copy(endsWithTrigger = next.endsWithTrigger && next.automatic)
+        }
     }
 
     fun setAllowList(allowList: Boolean) = edit { it.copy(allowList = allowList) }
@@ -262,8 +321,12 @@ class ModeEditorViewModel @Inject constructor(
                 color = draft.color,
                 appPolicy = if (draft.allowList) AppPolicy.AllowList(packages) else AppPolicy.BlockList(packages),
                 startTriggers = (existing?.startTriggers ?: DEFAULT_TRIGGERS)
-                    .filterNot { it is StartTrigger.Schedule || it == StartTrigger.UsbConnected }.toSet() +
-                    setOfNotNull(draft.schedule?.toTrigger(), StartTrigger.UsbConnected.takeIf { draft.usb }),
+                    .filterNot { it.editedHere() }.toSet() +
+                    setOfNotNull(
+                        draft.schedule?.toTrigger(),
+                        StartTrigger.UsbConnected.takeIf { draft.usb },
+                        draft.wifi?.toTrigger(),
+                    ),
                 exitRule = when {
                     draft.endsWithTrigger && draft.automatic -> ExitRule.TriggerEnds
                     draft.timerMinutes != null -> ExitRule.TimerEnds(draft.timerMinutes)
@@ -283,6 +346,12 @@ class ModeEditorViewModel @Inject constructor(
         val draft = transform(editor.value.draft)
         savedState[DRAFT_KEY] = json.encodeToString(draft)
         editor.update { it.copy(draft = draft, dirty = draft != original, scheduleError = false) }
+    }
+
+    private fun locationAccess() = when {
+        !sources.device.granted(TriggerPermission.Location) -> LocationAccess.None
+        !sources.device.granted(TriggerPermission.BackgroundLocation) -> LocationAccess.WhileOpen
+        else -> LocationAccess.Always
     }
 
     /** The next time this schedule opens, in the user's zone (same rules as the engine). */
@@ -313,5 +382,12 @@ private fun Mode.toDraft() = ModeDraft(
     schedule = startTriggers.filterIsInstance<StartTrigger.Schedule>().firstOrNull()
         ?.let { ScheduleDraft(it.days, it.startMinute, it.endMinute) },
     usb = StartTrigger.UsbConnected in startTriggers,
+    wifi = startTriggers.filterIsInstance<StartTrigger.WifiNetwork>().firstOrNull()?.let {
+        WifiDraft(it.ssid, it.bssid)
+    },
     endsWithTrigger = exitRule == ExitRule.TriggerEnds,
 )
+
+/** The start triggers this editor owns; others (e.g. hold, anchor tap, later Bluetooth) are kept as they are. */
+private fun StartTrigger.editedHere() =
+    this is StartTrigger.Schedule || this == StartTrigger.UsbConnected || this is StartTrigger.WifiNetwork
