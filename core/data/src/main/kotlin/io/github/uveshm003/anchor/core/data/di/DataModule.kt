@@ -9,11 +9,13 @@ import io.github.uveshm003.anchor.core.data.platform.AndroidBlockerStatus
 import io.github.uveshm003.anchor.core.data.platform.AndroidDeviceSetup
 import io.github.uveshm003.anchor.core.data.platform.AndroidDeviceUptime
 import io.github.uveshm003.anchor.core.data.platform.AndroidEssentialApps
+import io.github.uveshm003.anchor.core.data.platform.AndroidWifiNetworks
 import io.github.uveshm003.anchor.core.data.platform.BlockerStatus
 import io.github.uveshm003.anchor.core.data.platform.DeviceSetup
 import io.github.uveshm003.anchor.core.data.platform.DeviceUptime
 import io.github.uveshm003.anchor.core.data.platform.EssentialApps
 import io.github.uveshm003.anchor.core.data.platform.SaltedAnchorHasher
+import io.github.uveshm003.anchor.core.data.platform.WifiNetworks
 import io.github.uveshm003.anchor.core.data.repository.AnchorRepository
 import io.github.uveshm003.anchor.core.data.repository.AndroidInstalledAppsRepository
 import io.github.uveshm003.anchor.core.data.repository.InstalledAppsRepository
@@ -32,6 +34,7 @@ import io.github.uveshm003.anchor.core.data.session.SessionRequests
 import io.github.uveshm003.anchor.core.engine.AnchorHasher
 import io.github.uveshm003.anchor.core.engine.BlockAttemptRecorder
 import io.github.uveshm003.anchor.core.engine.CommandExecutor
+import io.github.uveshm003.anchor.core.engine.ProcessWatcher
 import io.github.uveshm003.anchor.core.engine.SessionInputs
 
 /** Repositories over Room and DataStore. */
@@ -73,4 +76,14 @@ internal abstract class SessionModule {
 
     /** Adapters contribute executors with `@IntoSet`; declared so the set may be empty in tests. */
     @Multibinds abstract fun executors(): Set<CommandExecutor>
+}
+
+/** Trigger sources: the current Wi-Fi network for the editor, and the process watchers (ADR 0010, 0011). */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class TriggerSourcesModule {
+    @Binds abstract fun wifiNetworks(impl: AndroidWifiNetworks): WifiNetworks
+
+    /** Trigger adapters add theirs with `@IntoSet`. */
+    @Multibinds abstract fun processWatchers(): Set<ProcessWatcher>
 }

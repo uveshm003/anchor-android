@@ -7,10 +7,12 @@ import io.github.uveshm003.anchor.core.engine.Engine
 import io.github.uveshm003.anchor.core.engine.ExecutionResult
 import io.github.uveshm003.anchor.core.engine.Input
 import io.github.uveshm003.anchor.core.engine.Outcome
+import io.github.uveshm003.anchor.core.engine.ProcessWatcher
 import io.github.uveshm003.anchor.core.engine.ReconcileCause
 import io.github.uveshm003.anchor.core.engine.SessionInputs
 import io.github.uveshm003.anchor.core.model.SessionId
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CompletableDeferred
@@ -32,6 +34,11 @@ class SessionController @Inject constructor(
     private val environment: EnvironmentSampler,
     private val store: EngineStore,
     executors: Set<@JvmSuppressWildcards CommandExecutor>,
+    /**
+     * Re-read when modes change, so a trigger that's already on reaches a mode that just gained it. A [Provider]
+     * because the watchers feed this controller through [SessionInputs], which would otherwise be a DI cycle.
+     */
+    private val watchers: Provider<Set<@JvmSuppressWildcards ProcessWatcher>>,
 ) : SessionInputs,
     SessionRequests {
     private val registry: Map<KClass<out Command>, CommandExecutor> = buildRegistry(executors)
@@ -58,7 +65,10 @@ class SessionController @Inject constructor(
             }
         }
         scope.launch {
-            environment.modeChanges.collect { queue.send(Queued(Input.Reconcile(ReconcileCause.ModesChanged), null)) }
+            environment.modeChanges.collect {
+                queue.send(Queued(Input.Reconcile(ReconcileCause.ModesChanged), null))
+                watchers.get().forEach { it.refresh() }
+            }
         }
     }
 
