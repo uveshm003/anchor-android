@@ -50,6 +50,7 @@ internal class AndroidDeviceSetup @Inject constructor(@ApplicationContext privat
     override fun granted(permission: TriggerPermission): Boolean = when (permission) {
         TriggerPermission.ExactAlarm -> exactAlarmsAllowed()
         TriggerPermission.Location -> has(Manifest.permission.ACCESS_FINE_LOCATION)
+        TriggerPermission.BackgroundLocation -> has(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         TriggerPermission.NearbyDevices -> has(Manifest.permission.BLUETOOTH_CONNECT)
         TriggerPermission.ActivityRecognition -> has(Manifest.permission.ACTIVITY_RECOGNITION)
     }

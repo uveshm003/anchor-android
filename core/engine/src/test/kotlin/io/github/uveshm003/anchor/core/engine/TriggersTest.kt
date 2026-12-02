@@ -182,4 +182,26 @@ class TriggersTest {
         assertThat(saved.state.active?.mode?.id).isEqualTo(pc.id)
         assertThat(saved.state.active?.trigger).isEqualTo(TriggerKey.Usb)
     }
+
+    @Test
+    fun roaming_to_another_access_point_keeps_the_session() {
+        val home = TriggerKey.Wifi("Office", "aa:aa:aa:aa:aa:01")
+        val other = TriggerKey.Wifi("Office", "aa:aa:aa:aa:aa:02")
+        val officeEnds = office.copy(exitRule = ExitRule.TriggerEnds)
+        val env = triggered.copy(modes = listOf(officeEnds))
+        val started = Engine.reduce(EngineState(), Input.TriggerStarted(home), env)
+        val session = started.state.active?.session
+
+        // The watcher reports the new access point first, then the old one's end.
+        val roamed = Engine.reduce(started.state, Input.TriggerStarted(other), env)
+        val left = Engine.reduce(roamed.state, Input.TriggerEnded(home), env)
+
+        assertThat(left.outcome).isEqualTo(Outcome.TriggersChanged)
+        assertThat(left.state.active?.session).isEqualTo(session)
+        assertThat(left.state.active?.trigger).isEqualTo(other)
+
+        val gone = Engine.reduce(left.state, Input.TriggerEnded(other), env)
+        assertThat(gone.outcome).isInstanceOf(Outcome.Ended::class.java)
+        assertThat((gone.outcome as Outcome.Ended).session.endedBy).isEqualTo(SessionEnd.TriggerEnded)
+    }
 }

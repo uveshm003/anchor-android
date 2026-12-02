@@ -260,6 +260,7 @@ private fun permissionLine(permission: TriggerPermission): String = stringResour
     when (permission) {
         TriggerPermission.ExactAlarm -> R.string.feature_modes_missing_exact_alarm
         TriggerPermission.Location -> R.string.feature_modes_missing_location
+        TriggerPermission.BackgroundLocation -> R.string.feature_modes_missing_background_location
         TriggerPermission.NearbyDevices -> R.string.feature_modes_missing_nearby
         TriggerPermission.ActivityRecognition -> R.string.feature_modes_missing_activity
     },

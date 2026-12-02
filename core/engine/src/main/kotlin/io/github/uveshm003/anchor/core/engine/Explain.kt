@@ -34,24 +34,28 @@ enum class TriggerPermission {
     /** Optional: without it schedules may run up to 10 minutes late. */
     ExactAlarm,
     Location,
+
+    /** Location "Allow all the time": triggers that read location data while Anchor isn't on screen. */
+    BackgroundLocation,
     NearbyDevices,
     ActivityRecognition,
 }
 
 object Explain {
     /** The permissions [mode]'s start triggers rely on. */
-    fun needs(mode: Mode): Set<TriggerPermission> = mode.startTriggers.mapNotNullTo(mutableSetOf()) {
+    fun needs(mode: Mode): Set<TriggerPermission> = mode.startTriggers.flatMapTo(mutableSetOf()) {
         when (it) {
-            StartTrigger.Hold, StartTrigger.AnchorTap, StartTrigger.UsbConnected -> null
+            StartTrigger.Hold, StartTrigger.AnchorTap, StartTrigger.UsbConnected -> emptySet()
 
-            is StartTrigger.Schedule -> TriggerPermission.ExactAlarm
+            is StartTrigger.Schedule -> setOf(TriggerPermission.ExactAlarm)
 
-            // Android treats the SSID/BSSID of the current network as location data.
-            is StartTrigger.Place, is StartTrigger.WifiNetwork -> TriggerPermission.Location
+            // Geofences, and the SSID/BSSID of the current network (location data), read while in the background.
+            is StartTrigger.Place, is StartTrigger.WifiNetwork ->
+                setOf(TriggerPermission.Location, TriggerPermission.BackgroundLocation)
 
-            StartTrigger.Driving -> TriggerPermission.ActivityRecognition
+            StartTrigger.Driving -> setOf(TriggerPermission.ActivityRecognition)
 
-            is StartTrigger.BluetoothDevice, is StartTrigger.Space -> TriggerPermission.NearbyDevices
+            is StartTrigger.BluetoothDevice, is StartTrigger.Space -> setOf(TriggerPermission.NearbyDevices)
         }
     }
 
