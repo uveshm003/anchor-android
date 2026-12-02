@@ -11,6 +11,7 @@ import io.github.uveshm003.anchor.core.triggers.recovery.RecoveryExecutor
 import io.github.uveshm003.anchor.core.triggers.schedule.ScheduleWakeExecutor
 import io.github.uveshm003.anchor.core.triggers.timer.TimerExecutor
 import io.github.uveshm003.anchor.core.triggers.usb.UsbPowerWatcher
+import io.github.uveshm003.anchor.core.triggers.wifi.WifiWatcher
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -26,4 +27,7 @@ internal abstract class TriggersModule {
 
     @Binds @IntoSet
     abstract fun usb(watcher: UsbPowerWatcher): ProcessWatcher
+
+    @Binds @IntoSet
+    abstract fun wifi(watcher: WifiWatcher): ProcessWatcher
 }

@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.uveshm003.anchor.core.common.time.TestClock
 import io.github.uveshm003.anchor.core.data.platform.DeviceUptime
+import io.github.uveshm003.anchor.core.data.repository.ModeRepository
 import io.github.uveshm003.anchor.core.data.repository.OfflineAnchorRepository
 import io.github.uveshm003.anchor.core.data.repository.OfflineModeRepository
 import io.github.uveshm003.anchor.core.data.repository.QuotaChange
@@ -21,6 +22,7 @@ import io.github.uveshm003.anchor.core.engine.CommandExecutor
 import io.github.uveshm003.anchor.core.engine.ExecutionResult
 import io.github.uveshm003.anchor.core.engine.Input
 import io.github.uveshm003.anchor.core.engine.Outcome
+import io.github.uveshm003.anchor.core.engine.ProcessWatcher
 import io.github.uveshm003.anchor.core.engine.TriggerKey
 import io.github.uveshm003.anchor.core.model.AppPolicy
 import io.github.uveshm003.anchor.core.model.ExitRule
@@ -28,6 +30,7 @@ import io.github.uveshm003.anchor.core.model.Mode
 import io.github.uveshm003.anchor.core.model.ModeId
 import io.github.uveshm003.anchor.core.model.SessionEnd
 import io.github.uveshm003.anchor.core.model.StartTrigger
+import io.github.uveshm003.anchor.core.testing.data.FakeModeRepository
 import kotlin.reflect.KClass
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +63,17 @@ class SessionControllerTest {
         }
     }
 
+    private var refreshes = 0
+    private val watcher = object : ProcessWatcher {
+        override fun start() = Unit
+
+        override fun stop() = Unit
+
+        override fun refresh() {
+            refreshes++
+        }
+    }
+
     private val settings = object : SettingsRepository {
         override val settings = MutableStateFlow(UserSettings(true, 3, true, null))
 
@@ -75,11 +89,14 @@ class SessionControllerTest {
     @After
     fun close() = db.close()
 
-    private fun TestScope.controller(database: AnchorDatabase = db) = SessionController(
+    private fun TestScope.controller(
+        database: AnchorDatabase = db,
+        modes: ModeRepository = OfflineModeRepository(database.modeDao()),
+    ) = SessionController(
         scope = backgroundScope,
         environment = EnvironmentSampler(
             clock = clock,
-            modes = OfflineModeRepository(database.modeDao()),
+            modes = modes,
             anchors = OfflineAnchorRepository(database.anchorDao()),
             settings = settings,
             essentialApps = { setOf("com.android.dialer") },
@@ -91,6 +108,7 @@ class SessionControllerTest {
         ),
         store = EngineStore(database.transactions(), database.engineDao(), database.sessionDao()),
         executors = setOf(executor),
+        watchers = { setOf(watcher) },
     ).also { it.start() }
 
     private suspend fun addMode(exitRule: ExitRule = ExitRule.RequiresAnchor()): ModeId =
@@ -105,16 +123,18 @@ class SessionControllerTest {
             )
 
     @Test
-    fun saving_a_scheduled_mode_arms_its_wake_up_right_away() = runTest {
-        val controller = controller()
+    fun saving_a_scheduled_mode_arms_its_wake_up_and_refreshes_watchers() = runTest {
+        // In-memory modes: their changes reach the controller on the test dispatcher.
+        val modes = FakeModeRepository()
+        val controller = controller(modes = modes)
+        val noOp = Input.TriggerEnded(TriggerKey.Usb)
+        controller.request(noOp) // queued behind the app-start reconcile
         runCurrent()
         executed.clear()
-        val reconciled = async { controller.outcomes.first() }
-        runCurrent()
 
         // Monday 2026-11-23 12:00 UTC; the schedule opens at 22:00.
         clock.setInstant(java.time.Instant.parse("2026-11-23T12:00:00Z"))
-        OfflineModeRepository(db.modeDao()).upsert(
+        modes.upsert(
             Mode(
                 ModeId(0),
                 "Night",
@@ -122,12 +142,12 @@ class SessionControllerTest {
                 exitRule = ExitRule.TriggerEnds,
             ),
         )
-        // Room notifies on its own thread; then a no-op input queued behind the reconcile waits for its commands.
-        assertThat(reconciled.await()).isEqualTo(Outcome.Reconciled)
-        controller.request(Input.TriggerEnded(TriggerKey.Usb))
+        runCurrent()
+        controller.request(noOp) // waits for the mode-change reconcile and its commands
 
         val wake = executed.filterIsInstance<Command.ScheduleWake>().single()
         assertThat(wake.at).isEqualTo(java.time.Instant.parse("2026-11-23T22:00:00Z"))
+        assertThat(refreshes).isEqualTo(1)
     }
 
     @Test
