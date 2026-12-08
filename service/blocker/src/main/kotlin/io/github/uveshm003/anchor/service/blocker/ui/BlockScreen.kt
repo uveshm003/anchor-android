@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.uveshm003.anchor.core.designsystem.component.AnchorButton
 import io.github.uveshm003.anchor.core.designsystem.component.AnchorIcons
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.model.ExitRule
 import io.github.uveshm003.anchor.service.blocker.R
 import io.github.uveshm003.anchor.service.blocker.policy.ActivePolicy
@@ -37,15 +38,19 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Read top to bottom by TalkBack: what's on, for how long, how it ends, then the actions. */
+/**
+ * Read top to bottom by TalkBack: what's on, for how long, what's blocked, how it ends, then the actions. [onLeave] is
+ * "Go home", or "Go back" (out of the feed) for a [feed] block.
+ */
 @Composable
 fun BlockScreen(
     policy: ActivePolicy,
     now: Instant,
     zone: ZoneId,
-    onGoHome: () -> Unit,
+    onLeave: () -> Unit,
     onEmergencyUnlock: () -> Unit,
     modifier: Modifier = Modifier,
+    feed: FeedBlock? = null,
 ) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
@@ -72,12 +77,30 @@ fun BlockScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (feed != null) {
+                    Text(
+                        text = stringResource(
+                            when (feed.kind) {
+                                FeedKind.Shorts -> R.string.service_blocker_feed_shorts
+                                FeedKind.Reels -> R.string.service_blocker_feed_reels
+                            },
+                            feed.appLabel,
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Text(
                     text = howItEnds(policy, zone),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                 )
-                AnchorButton(text = stringResource(R.string.service_blocker_go_home), onClick = onGoHome)
+                AnchorButton(
+                    text = stringResource(
+                        if (feed != null) R.string.service_blocker_go_back else R.string.service_blocker_go_home,
+                    ),
+                    onClick = onLeave,
+                )
                 TextButton(onClick = onEmergencyUnlock) { Text(stringResource(R.string.service_blocker_emergency)) }
             }
         }

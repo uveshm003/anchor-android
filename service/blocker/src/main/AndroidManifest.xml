@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Apps with short-form feed rules (core:feeds): the blocker reads their version to pick the rules (ADR 0012). -->
+    <queries>
+        <package android:name="com.google.android.youtube" />
+    </queries>
+
     <application>
         <!-- Bound only by the system (BIND_ACCESSIBILITY_SERVICE); enabled by the user after the disclosure. -->
         <service

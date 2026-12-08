@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_blocker_label">Anchor ऐप ब्लॉकिंग</string>
-    <string name="service_blocker_description">फ़ोकस सत्र के दौरान स्क्रीन पर कौन-सा ऐप है, यह देखने और आपके चुने हुए ऐप को ढकने के लिए Anchor इस सेवा का इस्तेमाल करता है। यह सिर्फ़ ऐप के नाम पढ़ता है, स्क्रीन का टेक्स्ट कभी नहीं, और कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
+    <string name="service_blocker_description">फ़ोकस सत्र के दौरान स्क्रीन पर कौन-सा ऐप है, यह देखने और आपके चुने हुए ऐप को ढकने के लिए Anchor इस सेवा का इस्तेमाल करता है। यह ऐप के नाम पढ़ता है, स्क्रीन का टेक्स्ट कभी नहीं। जब कोई मोड YouTube Shorts ब्लॉक करता है, तब Shorts को बाकी YouTube से अलग पहचानने के लिए यह YouTube की स्क्रीन के लेआउट ID भी पढ़ता है। कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
     <string name="service_blocker_title">%1$s चालू है</string>
     <plurals name="service_blocker_elapsed">
         <item quantity="one">%1$d मिनट से एंकर किया हुआ</item>
@@ -12,5 +12,8 @@
     <string name="service_blocker_ends_at">यह %1$s पर अपने-आप खत्म होगा।</string>
     <string name="service_blocker_ends_trigger">यह अपने ट्रिगर के खत्म होने पर खत्म होगा।</string>
     <string name="service_blocker_go_home">होम पर जाएँ</string>
+    <string name="service_blocker_go_back">वापस जाएँ</string>
+    <string name="service_blocker_feed_shorts">इस मोड में Shorts ब्लॉक हैं। %1$s का बाकी हिस्सा चलता रहेगा।</string>
+    <string name="service_blocker_feed_reels">इस मोड में Reels ब्लॉक हैं। %1$s का बाकी हिस्सा चलता रहेगा।</string>
     <string name="service_blocker_emergency">आपातकालीन अनलॉक</string>
 </resources>

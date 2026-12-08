@@ -184,6 +184,7 @@ graph TD
     service_blocker --> core_common
     service_blocker --> core_designsystem
     service_blocker --> core_engine
+    service_blocker --> core_feeds
     service_notifications --> core_common
     service_notifications --> core_engine
     widget --> core_data

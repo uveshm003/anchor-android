@@ -13,7 +13,7 @@
     <string name="feature_home_blocker_off_body">Anchor ऐप ब्लॉकिंग चालू करें ताकि मोड ऐप ब्लॉक कर सकें।</string>
     <string name="feature_home_turn_on_blocking">ब्लॉकिंग चालू करें</string>
     <string name="feature_home_disclosure_title">Anchor को सुलभता (Accessibility) अनुमति चाहिए</string>
-    <string name="feature_home_disclosure_body">फ़ोकस सत्र के दौरान ऐप ब्लॉक करने के लिए Anchor एक सुलभता सेवा से देखता है कि स्क्रीन पर कौन-सा ऐप है और आपके चुने हुए ऐप को ढकता है। यह सिर्फ़ ऐप के नाम पढ़ता है, स्क्रीन पर क्या है यह कभी नहीं, और कुछ भी आपके फ़ोन से बाहर नहीं जाता। आप इसे कभी भी सेटिंग › सुलभता में बंद कर सकते हैं।\n\nअगली स्क्रीन में इंस्टॉल किए गए ऐप › Anchor ऐप ब्लॉकिंग खोलें और इसे चालू करें।</string>
+    <string name="feature_home_disclosure_body">फ़ोकस सत्र के दौरान ऐप ब्लॉक करने के लिए Anchor एक सुलभता सेवा से देखता है कि स्क्रीन पर कौन-सा ऐप है और आपके चुने हुए ऐप को ढकता है। यह ऐप के नाम पढ़ता है, स्क्रीन पर क्या है यह कभी नहीं। अगर कोई मोड YouTube Shorts ब्लॉक करता है, तो Shorts को बाकी YouTube से अलग पहचानने के लिए यह YouTube की स्क्रीन के लेआउट ID भी पढ़ता है (टेक्स्ट नहीं)। कुछ भी आपके फ़ोन से बाहर नहीं जाता। आप इसे कभी भी सेटिंग › सुलभता में बंद कर सकते हैं।\n\nअगली स्क्रीन में इंस्टॉल किए गए ऐप › Anchor ऐप ब्लॉकिंग खोलें और इसे चालू करें।</string>
     <string name="feature_home_disclosure_agree">सहमत हूँ, सेटिंग खोलें</string>
     <string name="feature_home_not_now">अभी नहीं</string>
     <string name="feature_home_active_title">%1$s चालू है</string>

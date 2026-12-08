@@ -2,6 +2,7 @@
 <!--
     Window state changes only, and the interactive windows (split-screen, PiP, bubbles, desktop windows).
     canRetrieveWindowContent is needed for getWindows() and each window's package name; no text is read.
+    While a session blocks a short-form feed, BlockerService adds layout events and view IDs at runtime (ADR 0012).
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"

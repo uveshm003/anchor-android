@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_blocker_label">Anchor app blocking</string>
-    <string name="service_blocker_description">Anchor uses this service to see which app is on screen during a focus session and to cover apps you chose to block. It reads app names only, never the text on screen, and nothing leaves your phone.</string>
+    <string name="service_blocker_description">Anchor uses this service to see which app is on screen during a focus session and to cover apps you chose to block. It reads app names, never the text on screen. While a mode blocks YouTube Shorts, it also reads the layout IDs of YouTube\'s screen to tell Shorts apart from the rest. Nothing leaves your phone.</string>
     <string name="service_blocker_title">%1$s is on</string>
     <plurals name="service_blocker_elapsed">
         <item quantity="one">Anchored for %1$d minute</item>
@@ -12,5 +12,8 @@
     <string name="service_blocker_ends_at">It ends by itself at %1$s.</string>
     <string name="service_blocker_ends_trigger">It ends when its trigger ends.</string>
     <string name="service_blocker_go_home">Go home</string>
+    <string name="service_blocker_go_back">Go back</string>
+    <string name="service_blocker_feed_shorts">Shorts are blocked in this mode. The rest of %1$s still works.</string>
+    <string name="service_blocker_feed_reels">Reels are blocked in this mode. The rest of %1$s still works.</string>
     <string name="service_blocker_emergency">Emergency unlock</string>
 </resources>

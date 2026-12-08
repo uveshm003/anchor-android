@@ -7,6 +7,7 @@ plugins {
 dependencies {
     implementation(projects.core.common)
     implementation(projects.core.engine)
+    implementation(projects.core.feeds)
     implementation(projects.core.designsystem)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

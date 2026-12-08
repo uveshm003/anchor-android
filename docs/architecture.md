@@ -41,6 +41,7 @@ Rules:
 | `core:model` | Kotlin/JVM | Domain types: Mode, Session, Anchor, Place, Space, … |
 | `core:common` | Kotlin/JVM | Coroutine dispatchers, result types, small utilities |
 | `core:engine` | Kotlin/JVM | The mode engine state machine (≥ 90 % coverage) |
+| `core:feeds` | Kotlin/JVM | Short-form feed rules and detector, ported from Unreel ([ADR 0012](adr/0012-short-form-feed-blocking.md)) |
 | `core:database` | Android lib | Room database, DAOs, migrations |
 | `core:datastore` | Android lib | DataStore settings |
 | `core:data` | Android lib | Repositories; the only entry point for features into data |
@@ -165,6 +166,7 @@ graph TD
     service_blocker --> core_common
     service_blocker --> core_designsystem
     service_blocker --> core_engine
+    service_blocker --> core_feeds
     service_notifications --> core_common
     service_notifications --> core_engine
     widget --> core_data
