@@ -36,4 +36,5 @@ started by `BlockerService` whenever a blocked package is visible in any applica
 - In split-screen the block screen takes over the screen rather than one half. Acceptable for the MVP; revisit
   with per-window overlays if users ask.
 - `canRetrieveWindowContent` is only used to read each window's package name; no on-screen text is read.
-  The Play disclosure (#27) says so.
+  The Play disclosure (#27) says so. [ADR 0012](0012-short-form-feed-blocking.md) adds view IDs, for
+  supported apps only and only while a session blocks their short-form feed.

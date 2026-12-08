@@ -31,17 +31,6 @@ nothing new is added there.
 
 ### M7 – Short-form feeds (from Unreel)
 
-- [ ] **T-7** Block only YouTube Shorts inside a mode, and keep the rest of YouTube working. `needs-approval`
-  - Plan approved: 2026-12-08, per-app option inside a mode; on detection, the block screen with "Go back"
-    that leaves the feed. Unreel's detection engine is ported into Anchor.
-  - [ ] A mode can set a supported app to "Only Shorts" instead of the whole app; saved with the mode
-  - [ ] During that mode's session, the Shorts player shows the block screen; Home, search, subscriptions and
-    normal videos keep working
-  - [ ] "Go back" leaves the feed (Back in the app), and the emergency unlock still works
-  - [ ] The service reads view IDs only in supported apps and only while feed blocking is in force; no text
-  - [ ] Onboarding disclosure, Play declaration notes and ADR updated (EN + HI)
-  - Test plan: rule and engine tests on sanitised YouTube fixtures (home, search, regular, Shorts), blocker
-    tests for the decision, screenshot tests for the editor and block screen, emulator check
 - [ ] **T-8** Always-on Shorts and Reels blocking, outside sessions. `needs-approval`
   - Plan approved: 2026-12-08, an always-on switch in Settings, after T-7.
   - [ ] Settings has a switch per supported app; when on, its short-form feed is blocked with no session
@@ -80,6 +69,23 @@ nothing new is added there.
   - [x] Saving, deleting or reordering a mode reconciles the engine, so the schedule wake-up is armed right away
   - [x] The first mode list at start doesn't cause an extra reconcile (app start already reconciles)
   - Test plan: controller test saves a scheduled mode and expects a `ScheduleWake` at its next opening
+
+### M7 – Short-form feeds (from Unreel)
+
+- [x] **T-7** Block only YouTube Shorts inside a mode, and keep the rest of YouTube working. `needs-approval`
+  - Plan approved: 2026-12-08, per-app option inside a mode; on detection, the block screen with "Go back"
+    that leaves the feed. Unreel's detection engine is ported into Anchor.
+  - [x] A mode can set a supported app to "Only Shorts" instead of the whole app; saved with the mode
+  - [x] During that mode's session, the Shorts player shows the block screen; Home, search, subscriptions and
+    normal videos keep working
+  - [x] "Go back" leaves the feed (Back in the app), and the emergency unlock still works
+  - [x] The service reads view IDs only in supported apps and only while feed blocking is in force; no text
+  - [x] Onboarding disclosure, Play declaration notes and ADR updated (EN + HI)
+  - Test plan: rule and engine tests on sanitised YouTube fixtures (home, search, regular, Shorts), blocker
+    tests for the decision, screenshot tests for the editor and block screen, emulator check
+  - Done 2026-12-08: emulator check on YouTube 1561317016 (Home, search, a regular video open; the Shorts tab
+    and a Short from the Home shelf blocked; Go back and system Back land on Home; emergency unlock opens).
+    Subscriptions is covered by the rule tests on its fixture, not on the emulator.
 
 ### M6 – Hardening & release
 
