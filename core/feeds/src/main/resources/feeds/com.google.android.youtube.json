@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "package": "com.google.android.youtube",
+  "rulesVersion": 5,
+  "rules": [
+    {
+      "id": "youtube-shorts-player-1561170057",
+      "surface": "ShortsPlayer",
+      "versionCode": {
+        "min": 1561170057,
+        "max": 1561170057
+      },
+      "priority": 1,
+      "match": {
+        "type": "all",
+        "matchers": [
+          {
+            "type": "viewId",
+            "value": "com.google.android.youtube:id/reel_recycler"
+          },
+          {
+            "type": "flags",
+            "visible": true
+          },
+          {
+            "type": "hasChild",
+            "matcher": {
+              "type": "all",
+              "matchers": [
+                {
+                  "type": "viewId",
+                  "value": "com.google.android.youtube:id/reel_player_page_container"
+                },
+                {
+                  "type": "flags",
+                  "visible": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "youtube-shorts-player-1561314006",
+      "surface": "ShortsPlayer",
+      "versionCode": {
+        "min": 1561314006,
+        "max": 1561314006
+      },
+      "priority": 1,
+      "match": {
+        "type": "all",
+        "matchers": [
+          {
+            "type": "viewId",
+            "value": "com.google.android.youtube:id/reel_recycler"
+          },
+          {
+            "type": "flags",
+            "visible": true
+          },
+          {
+            "type": "hasChild",
+            "matcher": {
+              "type": "all",
+              "matchers": [
+                {
+                  "type": "viewId",
+                  "value": "com.google.android.youtube:id/reel_player_page_container"
+                },
+                {
+                  "type": "flags",
+                  "visible": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "youtube-shorts-player-1561317016",
+      "surface": "ShortsPlayer",
+      "versionCode": {
+        "min": 1561317016,
+        "max": 1561317016
+      },
+      "priority": 1,
+      "match": {
+        "type": "all",
+        "matchers": [
+          {
+            "type": "viewId",
+            "value": "com.google.android.youtube:id/reel_recycler"
+          },
+          {
+            "type": "flags",
+            "visible": true
+          },
+          {
+            "type": "hasChild",
+            "matcher": {
+              "type": "all",
+              "matchers": [
+                {
+                  "type": "viewId",
+                  "value": "com.google.android.youtube:id/reel_player_page_container"
+                },
+                {
+                  "type": "flags",
+                  "visible": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "stableAcrossVersions": true
+    }
+  ]
+}

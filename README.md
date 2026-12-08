@@ -98,6 +98,7 @@ graph TD
         core_datastore[datastore]
         core_designsystem[designsystem]
         core_engine[engine]
+        core_feeds[feeds]
         core_model[model]
         core_nfc[nfc]
         core_qr[qr]
