@@ -31,10 +31,7 @@ in GitHub issues (milestones M0–M6) and is completed through PRs that close th
 
 ### M6 – Hardening & release
 
-- [ ] **T-3** Lint occasionally crashes in K2 analysis of a test file ("Error while resolving FirRegularClassImpl").
-  - [ ] Root cause found (lint 32.5 / Kotlin 2.4, parallel lint workers) and fixed or worked around without
-    disabling lint on test sources
-  - Test plan: 10 consecutive `ciCheck` runs without the crash
+*(none open)*
 
 ## Done
 
@@ -57,6 +54,10 @@ in GitHub issues (milestones M0–M6) and is completed through PRs that close th
 - [x] **T-2** Keep deleted screenshot goldens out of the source tree during verification.
   - [x] Two warm-cache `ciCheck` runs preserved the deletion of a Settings screenshot test and its four PNGs.
   - [x] Removing the remaining baselines made verification fail on all four variants. Explicit recording restored them.
+- [x] **T-3** Isolate app lint analysis after K2 crashes resolving classes in app tests.
+  - [x] The app uses a lint toolchain so AGP runs its analysis in separate worker processes.
+  - [x] Ten consecutive `ciCheck` runs passed with lint analysis forced to execute each time, including unit
+    and instrumentation test sources.
 - [x] **T-4** Compile with Android SDK 37.1 and update the Compose BOM to 2026.11.01.
   - [x] The Android convention plugin sets the minor API level, and CI installs the matching platform.
   - [x] `ciCheck` and `assembleDebug` passed with the existing screenshot goldens.
