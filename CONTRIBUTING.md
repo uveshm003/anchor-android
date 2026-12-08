@@ -1,16 +1,19 @@
 # Contributing to Anchor
 
-Thanks for helping. Every change, including the maintainer's, goes through the same short loop: there is no
-separate review step; `./gradlew ciCheck` locally and CI on the PR are the quality bar.
+Thanks for helping. There is no separate review step: `./gradlew ciCheck` locally and CI are the quality bar.
+
+**How the maintainer works:** since 2026-12-08 the maintainer commits straight to `main`, in a few meaningful
+commits per feature or fix, after `./gradlew spotlessApply ciCheck` passes, and opens a PR only now and then.
+Outside contributors use the pull request loop below.
 
 ## Where work comes from
 
 - The original backlog: [GitHub issues](https://github.com/uveshm003/anchor-android/issues) in milestones
-  M0–M6. These are completed and closed by PRs, but the maintainer and agents **create no new issues**.
+  M0–M6. They're closed by the commits or PRs that complete them, and nobody **creates new ones**.
 - Outside contributors can still report bugs with the **Bug report** issue form; those are picked up too.
 - Everything new (features, follow-ups, tech debt): [`docs/task-list.md`](docs/task-list.md).
 
-## The loop
+## The pull request loop
 
 1. **Pick** the next item in the current milestone whose dependencies are done (a backlog issue, a
    reported bug or a task-list item) and claim it: comment on the issue that you're taking it, or open a
