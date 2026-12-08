@@ -219,6 +219,17 @@ class EngineTest {
     }
 
     @Test
+    fun `feed-only apps reach the blocker untouched by essentials`() {
+        val video = "com.video"
+        val feeds = work.copy(appPolicy = AppPolicy.BlockList(setOf(SOCIAL, DIALER), feeds = setOf(video)))
+        val apply = Engine.reduce(idle, Input.HoldToStart(work.id), env.copy(modes = listOf(feeds)))
+            .commands.filterIsInstance<ApplyAppPolicy>().single()
+
+        assertThat(apply.policy).isEqualTo(AppPolicy.BlockList(setOf(SOCIAL), feeds = setOf(video)))
+        assertThat(apply.policy.blocksFeedOf(video)).isTrue()
+    }
+
+    @Test
     fun `timer modes schedule their end and stop explains when they end`() {
         val transition = Engine.reduce(idle, Input.HoldToStart(timer.id), env)
         val endsAt = now.plus(Duration.ofMinutes(30))

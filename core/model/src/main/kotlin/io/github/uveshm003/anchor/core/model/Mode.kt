@@ -35,20 +35,28 @@ enum class ModeColor { Teal, Indigo, Purple, Rose, Amber, Green }
 sealed interface AppPolicy {
     val packages: Set<String>
 
+    /** Apps whose short-form feed (Shorts, Reels) is blocked while the rest of the app keeps working (ADR 0012). */
+    val feeds: Set<String>
+
     /** Would [packageName] be blocked by this policy alone (before essentials are applied)? */
     fun blocks(packageName: String): Boolean
+
+    /** Is only [packageName]'s short-form feed blocked? An app that is blocked completely has nothing left to add. */
+    fun blocksFeedOf(packageName: String): Boolean = packageName in feeds && !blocks(packageName)
 
     /** These apps are blocked; everything else works. */
     @Serializable
     @SerialName("block")
-    data class BlockList(override val packages: Set<String>) : AppPolicy {
+    data class BlockList(override val packages: Set<String>, override val feeds: Set<String> = emptySet()) :
+        AppPolicy {
         override fun blocks(packageName: String): Boolean = packageName in packages
     }
 
     /** Only these apps work; everything else is blocked. */
     @Serializable
     @SerialName("allow")
-    data class AllowList(override val packages: Set<String>) : AppPolicy {
+    data class AllowList(override val packages: Set<String>, override val feeds: Set<String> = emptySet()) :
+        AppPolicy {
         override fun blocks(packageName: String): Boolean = packageName !in packages
     }
 }

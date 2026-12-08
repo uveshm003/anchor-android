@@ -39,6 +39,11 @@
     <string name="feature_modes_allow_list">Allow list</string>
     <string name="feature_modes_allow_list_body">Only the apps you pick work. Everything else is blocked.</string>
     <string name="feature_modes_apps_blocked">Apps to block</string>
+    <string name="feature_modes_feed_shorts">%1$s Shorts</string>
+    <string name="feature_modes_feed_shorts_body">Block the Shorts feed. The rest of %1$s keeps working.</string>
+    <string name="feature_modes_feed_reels">%1$s Reels</string>
+    <string name="feature_modes_feed_reels_body">Block the Reels feed. The rest of %1$s keeps working.</string>
+    <string name="feature_modes_feed_whole_app">This mode already blocks all of %1$s.</string>
     <string name="feature_modes_apps_allowed">Apps to allow</string>
     <plurals name="feature_modes_apps_selected">
         <item quantity="one">%1$d app selected</item>

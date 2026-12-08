@@ -8,8 +8,8 @@ import java.time.Instant
 /** Essentials (dialer, emergency, launcher, system UI, Anchor, the SMS app if allowed) are never blocked. */
 object EssentialsPolicy {
     fun apply(policy: AppPolicy, essentials: Set<String>): AppPolicy = when (policy) {
-        is AppPolicy.BlockList -> AppPolicy.BlockList(policy.packages - essentials)
-        is AppPolicy.AllowList -> AppPolicy.AllowList(policy.packages + essentials)
+        is AppPolicy.BlockList -> policy.copy(packages = policy.packages - essentials)
+        is AppPolicy.AllowList -> policy.copy(packages = policy.packages + essentials)
     }
 }
 

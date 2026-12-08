@@ -31,6 +31,29 @@ class ModelTest {
     }
 
     @Test
+    fun `a feed is blocked only while the app itself stays open`() {
+        val block = AppPolicy.BlockList(setOf("com.social"), feeds = setOf("com.video", "com.social"))
+        val allow = AppPolicy.AllowList(setOf("com.video"), feeds = setOf("com.video", "com.maps"))
+
+        assertThat(block.blocksFeedOf("com.video")).isTrue()
+        assertThat(block.blocksFeedOf("com.social")).isFalse() // blocked completely
+        assertThat(block.blocksFeedOf("com.maps")).isFalse()
+        assertThat(allow.blocksFeedOf("com.video")).isTrue()
+        assertThat(allow.blocksFeedOf("com.maps")).isFalse() // not allowed at all
+    }
+
+    @Test
+    fun `policies saved before feeds existed still load, with no feeds`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val old = json.decodeFromString<AppPolicy>("""{"type":"block","packages":["com.social"]}""")
+
+        assertThat(old).isEqualTo(AppPolicy.BlockList(setOf("com.social")))
+        assertThat(old.feeds).isEmpty()
+        val withFeeds = AppPolicy.AllowList(setOf("com.video"), feeds = setOf("com.video"))
+        assertThat(json.decodeFromString<AppPolicy>(json.encodeToString<AppPolicy>(withFeeds))).isEqualTo(withFeeds)
+    }
+
+    @Test
     fun `start triggers validate their parameters`() {
         assertThrows(IllegalArgumentException::class.java) { StartTrigger.Schedule(emptySet(), 0, 60) }
         assertThrows(IllegalArgumentException::class.java) { StartTrigger.Schedule(setOf(8), 0, 60) }

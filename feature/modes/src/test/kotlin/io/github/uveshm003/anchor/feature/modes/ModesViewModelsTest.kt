@@ -12,6 +12,8 @@ import io.github.uveshm003.anchor.core.engine.ModeStatus
 import io.github.uveshm003.anchor.core.engine.TriggerKey
 import io.github.uveshm003.anchor.core.engine.TriggerPermission
 import io.github.uveshm003.anchor.core.engine.WaitReason
+import io.github.uveshm003.anchor.core.feeds.FeedApps
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.model.Anchor
 import io.github.uveshm003.anchor.core.model.AnchorId
 import io.github.uveshm003.anchor.core.model.AnchorType
@@ -31,9 +33,11 @@ import io.github.uveshm003.anchor.core.testing.data.FakeSessionRepository
 import io.github.uveshm003.anchor.core.testing.data.FakeSettingsRepository
 import io.github.uveshm003.anchor.feature.modes.editor.EditorSources
 import io.github.uveshm003.anchor.feature.modes.editor.ExitChoice
+import io.github.uveshm003.anchor.feature.modes.editor.FeedApp
 import io.github.uveshm003.anchor.feature.modes.editor.LocationAccess
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorEffect
 import io.github.uveshm003.anchor.feature.modes.editor.ModeEditorViewModel
+import io.github.uveshm003.anchor.feature.modes.editor.PolicyChange
 import io.github.uveshm003.anchor.feature.modes.editor.ScheduleDraft
 import io.github.uveshm003.anchor.feature.modes.editor.TriggerChange
 import io.github.uveshm003.anchor.feature.modes.editor.WifiDraft
@@ -126,14 +130,52 @@ class ModesViewModelsTest {
         anchorRepo: FakeAnchorRepository = FakeAnchorRepository(),
         device: FakeDeviceSetup = FakeDeviceSetup(),
         wifi: MutableStateFlow<WifiConnection?> = MutableStateFlow(null),
+        installed: List<InstalledApp> = apps,
     ) = ModeEditorViewModel(
         handle,
         repo,
         settings,
-        EditorSources(FakeInstalledAppsRepository(apps), anchorRepo, { setOf("com.android.dialer") }, clock, device) {
+        EditorSources(FakeInstalledAppsRepository(installed), anchorRepo, {
+            setOf("com.android.dialer")
+        }, clock, device) {
             wifi
         },
     )
+
+    @Test
+    fun editor_blocks_only_the_shorts_feed_of_youtube_and_loads_it_back() = runTest {
+        val youtube = InstalledApp(FeedApps.YOUTUBE, "YouTube")
+        val repo = FakeModeRepository(listOf(work))
+        val vm = editor(modeId = work.id.value, repo = repo, installed = apps + youtube)
+        vm.uiState.test {
+            var state = awaitItem()
+            while (state.loading || state.apps.isEmpty()) state = awaitItem()
+            assertThat(state.feedApps).containsExactly(FeedApp(youtube, FeedKind.Shorts))
+            assertThat(state.blocksWholeApp(FeedApps.YOUTUBE)).isFalse()
+
+            vm.setPolicy(PolicyChange.Feed("com.social", on = true)) // no feed rules: ignored
+            vm.setPolicy(PolicyChange.Feed(FeedApps.YOUTUBE, on = true))
+            assertThat(awaitItem().draft.feeds).containsExactly(FeedApps.YOUTUBE)
+            vm.toggleApp(FeedApps.YOUTUBE)
+            assertThat(awaitItem().blocksWholeApp(FeedApps.YOUTUBE)).isTrue()
+            vm.toggleApp(FeedApps.YOUTUBE)
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.effects.test {
+            vm.save()
+            assertThat(awaitItem()).isEqualTo(ModeEditorEffect.Saved)
+        }
+
+        val saved = repo.getModes().single { it.id == work.id }
+        assertThat(saved.appPolicy).isEqualTo(AppPolicy.BlockList(emptySet(), feeds = setOf(FeedApps.YOUTUBE)))
+        val reopened = editor(modeId = work.id.value, repo = repo, installed = apps + youtube)
+        reopened.uiState.test {
+            var state = awaitItem()
+            while (state.loading) state = awaitItem()
+            assertThat(state.draft.feeds).containsExactly(FeedApps.YOUTUBE)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun new_mode_validates_name_and_saves_a_block_list_without_essentials() = runTest {
@@ -181,7 +223,7 @@ class ModesViewModelsTest {
             val state = expectMostRecentItem()
             assertThat(state.pickingApps).isFalse()
             assertThat(state.draft.packages).containsExactly("com.social", "com.video")
-            vm.setAllowList(true)
+            vm.setPolicy(PolicyChange.AllowList(true))
             vm.setName("Only")
             vm.setExit(ExitChoice.AnyAnchor)
             cancelAndIgnoreRemainingEvents()

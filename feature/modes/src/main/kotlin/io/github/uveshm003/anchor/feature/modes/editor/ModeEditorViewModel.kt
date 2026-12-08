@@ -16,6 +16,8 @@ import io.github.uveshm003.anchor.core.data.repository.ModeRepository
 import io.github.uveshm003.anchor.core.data.repository.SettingsRepository
 import io.github.uveshm003.anchor.core.engine.Schedules
 import io.github.uveshm003.anchor.core.engine.TriggerPermission
+import io.github.uveshm003.anchor.core.feeds.FeedApps
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.model.Anchor
 import io.github.uveshm003.anchor.core.model.AnchorId
 import io.github.uveshm003.anchor.core.model.AppPolicy
@@ -69,6 +71,8 @@ data class ModeDraft(
     val wifi: WifiDraft? = null,
     /** Ends when the automatic trigger that started it ends. */
     val endsWithTrigger: Boolean = false,
+    /** Apps whose short-form feed (Shorts, Reels) this mode blocks while the rest of the app works. */
+    val feeds: Set<String> = emptySet(),
 ) {
     /** It has at least one automatic start trigger. */
     val automatic: Boolean get() = schedule != null || usb || wifi != null
@@ -105,6 +109,15 @@ sealed interface TriggerChange {
 
     /** Shows or hides the Wi-Fi setup steps; also re-reads location access (after a permission result). */
     data class WifiSetup(val open: Boolean) : TriggerChange
+}
+
+/** A change to the "Apps" section, besides picking apps. */
+sealed interface PolicyChange {
+    /** Allow list (true) or block list (false). */
+    data class AllowList(val on: Boolean) : PolicyChange
+
+    /** Blocks or unblocks only the short-form feed of a supported app (ADR 0012). */
+    data class Feed(val packageName: String, val on: Boolean) : PolicyChange
 }
 
 /** Days are ISO (1 = Monday); times are minutes after midnight. */
@@ -173,7 +186,18 @@ data class ModeEditorUiState(
 ) {
     val shownApps: List<InstalledApp>
         get() = if (query.isBlank()) apps else apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
+
+    /** Installed apps whose short-form feed this mode can block (ADR 0012). */
+    val feedApps: List<FeedApp>
+        get() = apps.mapNotNull { app -> FeedApps.kindOf(app.packageName)?.let { FeedApp(app, it) } }
+
+    /** The draft blocks [packageName] completely, so blocking only its feed would add nothing. */
+    fun blocksWholeApp(packageName: String): Boolean =
+        if (draft.allowList) packageName !in draft.packages else packageName in draft.packages
 }
+
+/** An installed app with a short-form feed, and what the app calls that feed. */
+data class FeedApp(val app: InstalledApp, val kind: FeedKind)
 
 sealed interface ModeEditorEffect {
     data object Saved : ModeEditorEffect
@@ -261,7 +285,16 @@ class ModeEditorViewModel @Inject constructor(
         }
     }
 
-    fun setAllowList(allowList: Boolean) = edit { it.copy(allowList = allowList) }
+    fun setPolicy(change: PolicyChange) {
+        when (change) {
+            is PolicyChange.AllowList -> edit { it.copy(allowList = change.on) }
+
+            is PolicyChange.Feed -> if (FeedApps.kindOf(change.packageName) != null) {
+                val pkg = change.packageName
+                edit { it.copy(feeds = if (change.on) it.feeds + pkg else it.feeds - pkg) }
+            }
+        }
+    }
 
     fun setExit(exit: ExitChoice) = edit {
         when (exit) {
@@ -319,7 +352,11 @@ class ModeEditorViewModel @Inject constructor(
                 name = draft.name.trim(),
                 icon = draft.icon,
                 color = draft.color,
-                appPolicy = if (draft.allowList) AppPolicy.AllowList(packages) else AppPolicy.BlockList(packages),
+                appPolicy = if (draft.allowList) {
+                    AppPolicy.AllowList(packages, draft.feeds)
+                } else {
+                    AppPolicy.BlockList(packages, draft.feeds)
+                },
                 startTriggers = (existing?.startTriggers ?: DEFAULT_TRIGGERS)
                     .filterNot { it.editedHere() }.toSet() +
                     setOfNotNull(
@@ -386,6 +423,7 @@ private fun Mode.toDraft() = ModeDraft(
         WifiDraft(it.ssid, it.bssid)
     },
     endsWithTrigger = exitRule == ExitRule.TriggerEnds,
+    feeds = appPolicy.feeds,
 )
 
 /** The start triggers this editor owns; others (e.g. hold, anchor tap, later Bluetooth) are kept as they are. */

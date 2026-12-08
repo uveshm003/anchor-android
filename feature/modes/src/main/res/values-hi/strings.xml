@@ -39,6 +39,11 @@
     <string name="feature_modes_allow_list">अनुमति सूची</string>
     <string name="feature_modes_allow_list_body">सिर्फ़ चुने गए ऐप चलेंगे। बाकी सब ब्लॉक होगा।</string>
     <string name="feature_modes_apps_blocked">ब्लॉक करने वाले ऐप</string>
+    <string name="feature_modes_feed_shorts">%1$s Shorts</string>
+    <string name="feature_modes_feed_shorts_body">Shorts फ़ीड ब्लॉक होगी। %1$s का बाकी हिस्सा चलता रहेगा।</string>
+    <string name="feature_modes_feed_reels">%1$s Reels</string>
+    <string name="feature_modes_feed_reels_body">Reels फ़ीड ब्लॉक होगी। %1$s का बाकी हिस्सा चलता रहेगा।</string>
+    <string name="feature_modes_feed_whole_app">यह मोड पहले से पूरा %1$s ब्लॉक करता है।</string>
     <string name="feature_modes_apps_allowed">अनुमति वाले ऐप</string>
     <plurals name="feature_modes_apps_selected">
         <item quantity="one">%1$d ऐप चुना गया</item>

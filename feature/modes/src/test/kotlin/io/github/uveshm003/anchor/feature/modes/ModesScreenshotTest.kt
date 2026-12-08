@@ -148,6 +148,16 @@ class ModesScreenshotTest(private val variant: ScreenshotVariant) {
     }
 
     @Test
+    fun modeEditorShorts() = capture("mode_editor_shorts") {
+        val youtube = InstalledApp("com.google.android.youtube", "YouTube")
+        val shorts = editor.copy(
+            apps = editor.apps + youtube,
+            draft = editor.draft.copy(feeds = setOf(youtube.packageName)),
+        )
+        ModeEditorScreen(shorts, ModeEditorActions())
+    }
+
+    @Test
     fun modeEditorUsb() = capture("mode_editor_usb") {
         val usb = editor.copy(draft = editor.draft.copy(timerMinutes = null, usb = true, endsWithTrigger = true))
         ModeEditorScreen(usb, ModeEditorActions())

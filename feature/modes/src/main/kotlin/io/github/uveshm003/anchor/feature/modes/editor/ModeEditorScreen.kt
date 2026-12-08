@@ -54,6 +54,7 @@ import io.github.uveshm003.anchor.core.designsystem.component.AnchorListRow
 import io.github.uveshm003.anchor.core.designsystem.component.AnchorTopAppBar
 import io.github.uveshm003.anchor.core.designsystem.component.ListRowTrailing
 import io.github.uveshm003.anchor.core.designsystem.component.SectionHeader
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.model.Anchor
 import io.github.uveshm003.anchor.core.model.ModeColor
 import io.github.uveshm003.anchor.core.model.ModeIcon
@@ -84,10 +85,11 @@ fun ModeEditorRoute(onDone: () -> Unit, viewModel: ModeEditorViewModel = hiltVie
                 onName = viewModel::setName,
                 onIcon = { viewModel.setLook(icon = it) },
                 onColor = { viewModel.setLook(color = it) },
-                onAllowList = viewModel::setAllowList,
+                onAllowList = { viewModel.setPolicy(PolicyChange.AllowList(it)) },
                 onPickApps = { viewModel.showAppPicker(true) },
                 onExit = viewModel::setExit,
                 onTrigger = viewModel::setTrigger,
+                onFeed = { pkg, on -> viewModel.setPolicy(PolicyChange.Feed(pkg, on)) },
             ),
         )
     }
@@ -103,6 +105,7 @@ data class ModeEditorActions(
     val onPickApps: () -> Unit = {},
     val onExit: (ExitChoice) -> Unit = {},
     val onTrigger: (TriggerChange) -> Unit = {},
+    val onFeed: (packageName: String, on: Boolean) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -241,7 +244,26 @@ private fun AppsSection(state: ModeEditorUiState, actions: ModeEditorActions) {
             leadingIcon = AnchorIcons.Block,
             trailing = ListRowTrailing.Chevron(actions.onPickApps),
         )
+        state.feedApps.forEach { FeedRow(it, state, actions.onFeed) }
     }
+}
+
+/** "YouTube Shorts": block only the short-form feed and keep the rest of the app (ADR 0012). */
+@Composable
+private fun FeedRow(feed: FeedApp, state: ModeEditorUiState, onFeed: (String, Boolean) -> Unit) {
+    val pkg = feed.app.packageName
+    val whole = state.blocksWholeApp(pkg)
+    val (title, body) = when (feed.kind) {
+        FeedKind.Shorts -> R.string.feature_modes_feed_shorts to R.string.feature_modes_feed_shorts_body
+        FeedKind.Reels -> R.string.feature_modes_feed_reels to R.string.feature_modes_feed_reels_body
+    }
+    AnchorListRow(
+        title = stringResource(title, feed.app.label),
+        supportingText = stringResource(if (whole) R.string.feature_modes_feed_whole_app else body, feed.app.label),
+        leadingIcon = AnchorIcons.Block,
+        trailing = ListRowTrailing.Switch(!whole && pkg in state.draft.feeds) { on -> onFeed(pkg, on) },
+        enabled = !whole,
+    )
 }
 
 /** Anchor tap or a timer. */

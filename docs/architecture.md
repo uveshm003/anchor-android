@@ -150,6 +150,7 @@ graph TD
     feature_insights --> core_ui
     feature_modes --> core_data
     feature_modes --> core_designsystem
+    feature_modes --> core_feeds
     feature_modes --> core_ui
     feature_onboarding --> core_data
     feature_onboarding --> core_designsystem
