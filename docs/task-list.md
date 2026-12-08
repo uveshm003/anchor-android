@@ -31,10 +31,6 @@ in GitHub issues (milestones M0–M6) and is completed through PRs that close th
 
 ### M6 – Hardening & release
 
-- [ ] **T-2** Deleted screenshot goldens come back after a build (tooling).
-  - [ ] After deleting a golden and its test, `ciCheck` no longer restores the PNG into `src/test/screenshots`
-    (Roborazzi outputs restored from the build cache)
-  - Test plan: delete a golden, run `ciCheck` twice with the cache warm, `git status` stays clean
 - [ ] **T-3** Lint occasionally crashes in K2 analysis of a test file ("Error while resolving FirRegularClassImpl").
   - [ ] Root cause found (lint 32.5 / Kotlin 2.4, parallel lint workers) and fixed or worked around without
     disabling lint on test sources
@@ -58,3 +54,9 @@ in GitHub issues (milestones M0–M6) and is completed through PRs that close th
   - [x] Saving, deleting or reordering a mode reconciles the engine, so the schedule wake-up is armed right away
   - [x] The first mode list at start doesn't cause an extra reconcile (app start already reconciles)
   - Test plan: controller test saves a scheduled mode and expects a `ScheduleWake` at its next opening
+
+### M6 – Hardening & release
+
+- [x] **T-2** Keep deleted screenshot goldens out of the source tree during verification.
+  - [x] Two warm-cache `ciCheck` runs preserved the deletion of a Settings screenshot test and its four PNGs.
+  - [x] Removing the remaining baselines made verification fail on all four variants. Explicit recording restored them.
