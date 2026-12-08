@@ -16,7 +16,11 @@ private val JAVA_VERSION = JavaVersion.VERSION_17
 /** Shared Android config. AGP 9 compiles Kotlin itself ("built-in Kotlin"), so no kotlin-android plugin. */
 internal fun Project.configureKotlinAndroid(commonExtension: CommonExtension) {
     commonExtension.apply {
-        compileSdk = libs.version("compileSdk").toInt()
+        compileSdk {
+            version = release(libs.version("compileSdk").toInt()) {
+                minorApiLevel = libs.version("compileSdkMinor").toInt()
+            }
+        }
         defaultConfig.minSdk = libs.version("minSdk").toInt()
         compileOptions.sourceCompatibility = JAVA_VERSION
         compileOptions.targetCompatibility = JAVA_VERSION

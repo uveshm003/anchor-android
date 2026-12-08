@@ -35,9 +35,6 @@ in GitHub issues (milestones M0–M6) and is completed through PRs that close th
   - [ ] Root cause found (lint 32.5 / Kotlin 2.4, parallel lint workers) and fixed or worked around without
     disabling lint on test sources
   - Test plan: 10 consecutive `ciCheck` runs without the crash
-- [ ] **T-4** Compose BOM 2026.11.01 (Dependabot #117) needs `compileSdk` 37.1.
-  - [ ] `compileSdk` set to API 37.1 through the convention plugin (AGP 9 minor-API DSL); platform installed in CI
-  - [ ] BOM bumped; screenshot goldens re-recorded if rendering changed; `ciCheck` green
 
 ## Done
 
@@ -60,3 +57,6 @@ in GitHub issues (milestones M0–M6) and is completed through PRs that close th
 - [x] **T-2** Keep deleted screenshot goldens out of the source tree during verification.
   - [x] Two warm-cache `ciCheck` runs preserved the deletion of a Settings screenshot test and its four PNGs.
   - [x] Removing the remaining baselines made verification fail on all four variants. Explicit recording restored them.
+- [x] **T-4** Compile with Android SDK 37.1 and update the Compose BOM to 2026.11.01.
+  - [x] The Android convention plugin sets the minor API level, and CI installs the matching platform.
+  - [x] `ciCheck` and `assembleDebug` passed with the existing screenshot goldens.
