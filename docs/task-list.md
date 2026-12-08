@@ -29,6 +29,29 @@ nothing new is added there.
 
 *(none yet)*
 
+### M7 – Short-form feeds (from Unreel)
+
+- [ ] **T-7** Block only YouTube Shorts inside a mode, and keep the rest of YouTube working. `needs-approval`
+  - Plan approved: 2026-12-08, per-app option inside a mode; on detection, the block screen with "Go back"
+    that leaves the feed. Unreel's detection engine is ported into Anchor.
+  - [ ] A mode can set a supported app to "Only Shorts" instead of the whole app; saved with the mode
+  - [ ] During that mode's session, the Shorts player shows the block screen; Home, search, subscriptions and
+    normal videos keep working
+  - [ ] "Go back" leaves the feed (Back in the app), and the emergency unlock still works
+  - [ ] The service reads view IDs only in supported apps and only while feed blocking is in force; no text
+  - [ ] Onboarding disclosure, Play declaration notes and ADR updated (EN + HI)
+  - Test plan: rule and engine tests on sanitised YouTube fixtures (home, search, regular, Shorts), blocker
+    tests for the decision, screenshot tests for the editor and block screen, emulator check
+- [ ] **T-8** Always-on Shorts and Reels blocking, outside sessions. `needs-approval`
+  - Plan approved: 2026-12-08, an always-on switch in Settings, after T-7.
+  - [ ] Settings has a switch per supported app; when on, its short-form feed is blocked with no session
+  - [ ] The block screen says why and offers "Go back"; Settings explains how to turn it off
+  - Blocked by: T-7
+- [ ] **T-9** Instagram Reels rules.
+  - [ ] Sanitised Instagram fixtures (Reels tab, a reel opened from a DM, DMs, search, feed) captured on a
+    real phone, and rules that pass them
+  - Blocked by: T-7, and fixtures from the user's phone
+
 ### M6 – Hardening & release
 
 - [ ] **T-6** A blocked app stays visible behind a system permission dialog (found 2026-12-08). `needs-approval`
