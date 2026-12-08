@@ -31,7 +31,16 @@ nothing new is added there.
 
 ### M6 – Hardening & release
 
-*(none open)*
+- [ ] **T-6** A blocked app stays visible behind a system permission dialog (found 2026-12-08). `needs-approval`
+  - Seen on the API 37 emulator: during a session, opening YouTube for the first time showed its notification
+    permission prompt on top of the YouTube home feed. The block screen only appeared after the prompt closed,
+    because the prompt's window is the only application window the service sees.
+  - [ ] Decide with the user: cover the app right away (the block screen hides the prompt), or keep waiting for
+    the prompt to close
+  - [ ] If covering: the service also checks the task under a translucent system activity, and the essentials
+    allowlist still never blocks the permission controller on its own
+  - Test plan: a `BlockDetection` test with a permission-controller window over a blocked app's task, and a
+    device check with an app that asks for a permission on first launch
 
 ## Done
 
