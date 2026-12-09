@@ -13,6 +13,8 @@ data class AnchorSettings(
     val defaultModeId: Long? = null,
     /** Per-install salt for hashing anchor UIDs (hex); generated on first use, never leaves the device. */
     val installSalt: String? = null,
+    /** Apps whose short-form feed is blocked all the time, session or not (ADR 0012). */
+    val alwaysBlockedFeeds: Set<String> = emptySet(),
 ) {
     companion object {
         const val DEFAULT_EMERGENCY_QUOTA = 3

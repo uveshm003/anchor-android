@@ -109,4 +109,17 @@ class BlockDetectionTest {
             executor.execute(Command.CancelTimer("x", SessionId(3))),
         ).isInstanceOf(ExecutionResult.Failed::class.java)
     }
+
+    @Test
+    fun always_blocked_feeds_outlive_the_session_policy() = runTest {
+        val store = ActivePolicyStore()
+        val executor = PolicyExecutor(store)
+
+        executor.execute(Command.GuardFeeds("g", setOf("com.video")))
+        executor.execute(Command.ClearAppPolicy("c"))
+        assertThat(store.alwaysBlockedFeeds.value).containsExactly("com.video")
+
+        executor.execute(Command.GuardFeeds("g2", emptySet()))
+        assertThat(store.alwaysBlockedFeeds.value).isEmpty()
+    }
 }

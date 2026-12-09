@@ -22,13 +22,24 @@ import java.time.Duration
 object Engine {
     fun reduce(state: EngineState, input: Input, env: Environment): Transition = when (input) {
         is Input.HoldToStart -> holdToStart(state, input, env)
+
         Input.StopRequested -> stopRequested(state, env)
+
         is Input.AnchorTapped -> anchorTapped(state, input, env)
+
         Input.EmergencyUnlock -> emergencyUnlock(state, env)
+
         is Input.TimerElapsed -> timerElapsed(state, input, env)
+
         is Input.CommandFailed -> commandFailed(state, input)
-        is Input.Reconcile -> reconcile(state, env).let { syncSchedules(it, env) }.let { resumeTriggers(it, env) }
+
+        is Input.Reconcile -> reconcile(state, env)
+            .let { syncSchedules(it, env) }
+            .let { resumeTriggers(it, env) }
+            .let { guardFeeds(it, env) }
+
         Input.RecoveryRequested, Input.RecoveryCancelled, is Input.RecoveryElapsed -> recovery(state, input, env)
+
         is Input.TriggerStarted, is Input.TriggerEnded, Input.ScheduleTick -> automatic(state, input, env)
     }
 
@@ -242,6 +253,14 @@ object Engine {
             )
         }
     }
+
+    /** Every reconcile re-sends the always-blocked feeds, so the blocker holds them after a process restart. */
+    private fun guardFeeds(transition: Transition, env: Environment): Transition = transition.copy(
+        commands = transition.commands + Command.GuardFeeds(
+            commandId("feeds", null, env),
+            env.alwaysBlockedFeeds - env.essentials,
+        ),
+    )
 
     /** Works whatever the exit rule or the emergency quota; one pending recovery at a time. */
     private fun recoveryRequested(state: EngineState, env: Environment): Transition {

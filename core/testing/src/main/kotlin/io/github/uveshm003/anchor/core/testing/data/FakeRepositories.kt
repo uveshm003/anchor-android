@@ -99,6 +99,17 @@ class FakeSettingsRepository(
 
     override suspend fun setAllowDefaultSmsApp(allow: Boolean) = state.update { it.copy(allowDefaultSmsApp = allow) }
 
+    override suspend fun setFeedAlwaysBlocked(packageName: String, blocked: Boolean) = state.update {
+        it.copy(
+            alwaysBlockedFeeds = if (blocked) {
+                it.alwaysBlockedFeeds + packageName
+            } else {
+                it.alwaysBlockedFeeds -
+                    packageName
+            },
+        )
+    }
+
     override suspend fun setEmergencyQuota(perWeek: Int): QuotaChange = when {
         perWeek !in 0..MAX_QUOTA -> QuotaChange.RejectedOutOfRange
 

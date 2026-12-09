@@ -63,6 +63,7 @@ class EngineTest {
     private val show = Command.ShowSessionNotification::class
     private val hide = Command.HideSessionNotification::class
     private val wake = Command.ScheduleWake::class
+    private val guard = Command.GuardFeeds::class
 
     /** Every (state, input) pair: the outcome type and the command types, in order. */
     private val table = listOf(
@@ -72,35 +73,45 @@ class EngineTest {
         Case("idle", Input.EmergencyUnlock, rejected, emptyList()),
         Case("idle", Input.TimerElapsed(SessionId(1)), ignored, emptyList()),
         Case("idle", Input.CommandFailed("x", SessionId(1)), ignored, emptyList()),
-        Case("idle", Input.Reconcile(ReconcileCause.AppStart), reconciled, listOf(clear, hide, wake)),
+        Case("idle", Input.Reconcile(ReconcileCause.AppStart), reconciled, listOf(clear, hide, wake, guard)),
         Case("any anchor", Input.HoldToStart(work.id), rejected, emptyList()),
         Case("any anchor", Input.StopRequested, rejected, emptyList()),
         Case("any anchor", Input.AnchorTapped(desk.hash), ended, listOf(clear, hide)),
         Case("any anchor", Input.EmergencyUnlock, ended, listOf(clear, hide)),
         Case("any anchor", Input.TimerElapsed(SessionId(1)), ended, listOf(clear, hide)),
         Case("any anchor", Input.CommandFailed("x", SessionId(1)), Outcome.Degraded::class, emptyList()),
-        Case("any anchor", Input.Reconcile(ReconcileCause.Boot), reconciled, listOf(apply, show, wake)),
+        Case("any anchor", Input.Reconcile(ReconcileCause.Boot), reconciled, listOf(apply, show, wake, guard)),
         Case("timer", Input.HoldToStart(work.id), rejected, emptyList()),
         Case("timer", Input.StopRequested, rejected, emptyList()),
         Case("timer", Input.AnchorTapped(desk.hash), rejected, emptyList()),
         Case("timer", Input.EmergencyUnlock, ended, listOf(clear, hide, cancel)),
         Case("timer", Input.TimerElapsed(SessionId(1)), ended, listOf(clear, hide, cancel)),
         Case("timer", Input.CommandFailed("x", SessionId(2)), ignored, emptyList()),
-        Case("timer", Input.Reconcile(ReconcileCause.TimeChanged), reconciled, listOf(apply, show, schedule, wake)),
+        Case(
+            "timer",
+            Input.Reconcile(ReconcileCause.TimeChanged),
+            reconciled,
+            listOf(apply, show, schedule, wake, guard),
+        ),
         Case("specific anchor", Input.HoldToStart(work.id), rejected, emptyList()),
         Case("specific anchor", Input.StopRequested, rejected, emptyList()),
         Case("specific anchor", Input.AnchorTapped(bedside.hash), rejected, emptyList()),
         Case("specific anchor", Input.EmergencyUnlock, ended, listOf(clear, hide)),
         Case("specific anchor", Input.TimerElapsed(SessionId(2)), ignored, emptyList()),
         Case("specific anchor", Input.CommandFailed("x", SessionId(1)), Outcome.Degraded::class, emptyList()),
-        Case("specific anchor", Input.Reconcile(ReconcileCause.PackageReplaced), reconciled, listOf(apply, show, wake)),
+        Case(
+            "specific anchor",
+            Input.Reconcile(ReconcileCause.PackageReplaced),
+            reconciled,
+            listOf(apply, show, wake, guard),
+        ),
         Case("trigger", Input.HoldToStart(work.id), rejected, emptyList()),
         Case("trigger", Input.StopRequested, rejected, emptyList()),
         Case("trigger", Input.AnchorTapped(desk.hash), rejected, emptyList()),
         Case("trigger", Input.EmergencyUnlock, ended, listOf(clear, hide)),
         Case("trigger", Input.TimerElapsed(SessionId(1)), ended, listOf(clear, hide)),
         Case("trigger", Input.CommandFailed("x", null), ignored, emptyList()),
-        Case("trigger", Input.Reconcile(ReconcileCause.TimeZoneChanged), reconciled, listOf(apply, show, wake)),
+        Case("trigger", Input.Reconcile(ReconcileCause.TimeZoneChanged), reconciled, listOf(apply, show, wake, guard)),
         Case("idle", Input.RecoveryRequested, rejected, emptyList()),
         Case("idle", Input.RecoveryCancelled, ignored, emptyList()),
         Case("idle", Input.RecoveryElapsed(SessionId(1)), ignored, emptyList()),
@@ -366,7 +377,20 @@ class EngineTest {
         val transition = Engine.reduce(activeIn(timer), Input.Reconcile(ReconcileCause.Boot), later)
 
         assertThat((transition.outcome as Outcome.Ended).session.endedBy).isEqualTo(SessionEnd.Timer)
-        assertThat(transition.commands.map { it::class }).containsExactly(clear, hide, cancel, wake).inOrder()
+        assertThat(transition.commands.map { it::class }).containsExactly(clear, hide, cancel, wake, guard).inOrder()
+    }
+
+    @Test
+    fun `reconcile passes on the always-blocked feeds, never an essential, in or out of a session`() {
+        val feeds = env.copy(alwaysBlockedFeeds = setOf("com.video", "com.dialer"), essentials = setOf("com.dialer"))
+
+        listOf(idle, activeIn(work)).forEach { state ->
+            val guard = Engine.reduce(state, Input.Reconcile(ReconcileCause.SettingsChanged), feeds)
+                .commands.filterIsInstance<Command.GuardFeeds>().single()
+            assertThat(guard.packages).containsExactly("com.video")
+        }
+        val off = Engine.reduce(idle, Input.Reconcile(ReconcileCause.SettingsChanged), env)
+        assertThat(off.commands.filterIsInstance<Command.GuardFeeds>().single().packages).isEmpty()
     }
 
     @Test

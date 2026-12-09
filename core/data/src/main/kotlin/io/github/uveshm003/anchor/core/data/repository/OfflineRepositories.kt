@@ -107,11 +107,23 @@ internal class OfflineSettingsRepository @Inject constructor(
         }
     }
 
+    override suspend fun setFeedAlwaysBlocked(packageName: String, blocked: Boolean) = source.update {
+        it.copy(
+            alwaysBlockedFeeds = if (blocked) {
+                it.alwaysBlockedFeeds + packageName
+            } else {
+                it.alwaysBlockedFeeds -
+                    packageName
+            },
+        )
+    }
+
     private fun AnchorSettings.asUserSettings() = UserSettings(
         allowDefaultSmsApp = allowDefaultSmsApp,
         emergencyQuotaPerWeek = emergencyQuotaPerWeek,
         onboardingCompleted = onboardingCompleted,
         defaultModeId = defaultModeId?.let(::ModeId),
+        alwaysBlockedFeeds = alwaysBlockedFeeds,
     )
 }
 

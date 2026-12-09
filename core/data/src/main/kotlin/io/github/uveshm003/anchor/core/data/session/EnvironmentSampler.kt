@@ -29,6 +29,11 @@ class EnvironmentSampler @Inject constructor(
      */
     val modeChanges: Flow<Unit> = modes.modes.distinctUntilChanged().drop(1).map { }
 
+    /** Emits after each change to the settings the engine passes on (the always-blocked feeds). */
+    val settingChanges: Flow<Unit> = settings.settings.map {
+        it.alwaysBlockedFeeds
+    }.distinctUntilChanged().drop(1).map { }
+
     suspend fun sample(): Environment {
         val user = settings.settings.first()
         return Environment(
@@ -41,6 +46,7 @@ class EnvironmentSampler @Inject constructor(
             elapsedRealtimeMillis = uptime.elapsedRealtimeMillis(),
             bootCount = uptime.bootCount(),
             zone = clock.zone,
+            alwaysBlockedFeeds = user.alwaysBlockedFeeds,
         )
     }
 }

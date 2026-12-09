@@ -70,6 +70,11 @@ class SessionController @Inject constructor(
                 watchers.get().forEach { it.refresh() }
             }
         }
+        scope.launch {
+            environment.settingChanges.collect {
+                queue.send(Queued(Input.Reconcile(ReconcileCause.SettingsChanged), null))
+            }
+        }
     }
 
     override suspend fun submit(input: Input) {
@@ -107,12 +112,20 @@ class SessionController @Inject constructor(
 
     private fun Command.sessionId(): SessionId? = when (this) {
         is Command.ApplyAppPolicy -> sessionId
+
         is Command.ScheduleTimer -> sessionId
+
         is Command.CancelTimer -> sessionId
+
         is Command.ScheduleRecovery -> sessionId
+
         is Command.CancelRecovery -> sessionId
+
         is Command.ShowSessionNotification -> sessionId
-        is Command.ClearAppPolicy, is Command.HideSessionNotification, is Command.ScheduleWake -> null
+
+        is Command.ClearAppPolicy, is Command.HideSessionNotification, is Command.ScheduleWake,
+        is Command.GuardFeeds,
+        -> null
     }
 
     companion object {
@@ -129,6 +142,7 @@ class SessionController @Inject constructor(
             Command.ShowSessionNotification::class,
             Command.HideSessionNotification::class,
             Command.ScheduleWake::class,
+            Command.GuardFeeds::class,
         )
 
         /** Fails fast on a missing or duplicate handler, so "not mine" and "failed" are never confused. */

@@ -35,6 +35,7 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -84,6 +85,17 @@ class SessionControllerTest {
         override suspend fun setAllowDefaultSmsApp(allow: Boolean) = Unit
 
         override suspend fun setEmergencyQuota(perWeek: Int) = QuotaChange.Changed
+
+        override suspend fun setFeedAlwaysBlocked(packageName: String, blocked: Boolean) = settings.update {
+            it.copy(
+                alwaysBlockedFeeds = if (blocked) {
+                    it.alwaysBlockedFeeds + packageName
+                } else {
+                    it.alwaysBlockedFeeds -
+                        packageName
+                },
+            )
+        }
     }
 
     @After
@@ -151,6 +163,21 @@ class SessionControllerTest {
     }
 
     @Test
+    fun blocking_a_feed_all_the_time_reaches_the_blocker_right_away() = runTest {
+        val controller = controller()
+        val noOp = Input.TriggerEnded(TriggerKey.Usb)
+        controller.request(noOp) // queued behind the app-start reconcile
+        runCurrent()
+        executed.clear()
+
+        settings.setFeedAlwaysBlocked("com.video", blocked = true)
+        runCurrent()
+        controller.request(noOp) // waits for the settings reconcile and its commands
+
+        assertThat(executed.filterIsInstance<Command.GuardFeeds>().single().packages).containsExactly("com.video")
+    }
+
+    @Test
     fun start_reconciles_idle_then_hold_persists_and_executes_in_order() = runTest {
         val modeId = addMode(ExitRule.TimerEnds(25))
         val controller = controller()
@@ -162,6 +189,7 @@ class SessionControllerTest {
             Command.ClearAppPolicy::class,
             Command.HideSessionNotification::class,
             Command.ScheduleWake::class,
+            Command.GuardFeeds::class,
             Command.ApplyAppPolicy::class,
             Command.ShowSessionNotification::class,
             Command.ScheduleTimer::class,

@@ -24,22 +24,32 @@ data class ActivePolicy(
 )
 
 /**
- * The policy in force, in memory. After process death the controller's app-start reconcile re-applies it before
- * anything else (ADR 0003 §4), so it doesn't need its own persistence.
+ * The policy in force and the always-blocked feeds, in memory. After process death the controller's app-start
+ * reconcile re-applies both before anything else (ADR 0003 §4), so they don't need their own persistence.
  */
 @Singleton
 class ActivePolicyStore @Inject constructor() {
     private val state = MutableStateFlow<ActivePolicy?>(null)
     val active: StateFlow<ActivePolicy?> = state
 
+    private val feeds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Apps whose short-form feed is blocked all the time, session or not (ADR 0012). */
+    val alwaysBlockedFeeds: StateFlow<Set<String>> = feeds
+
     fun set(policy: ActivePolicy?) {
         state.value = policy
     }
+
+    fun guardFeeds(packages: Set<String>) {
+        feeds.value = packages
+    }
 }
 
-/** Executes `ApplyAppPolicy` / `ClearAppPolicy` (idempotent: applying the same command twice is harmless). */
+/** Executes `ApplyAppPolicy`, `ClearAppPolicy` and `GuardFeeds` (idempotent: running one twice is harmless). */
 class PolicyExecutor @Inject constructor(private val store: ActivePolicyStore) : CommandExecutor {
-    override val handles = setOf(Command.ApplyAppPolicy::class, Command.ClearAppPolicy::class)
+    override val handles =
+        setOf(Command.ApplyAppPolicy::class, Command.ClearAppPolicy::class, Command.GuardFeeds::class)
 
     override suspend fun execute(command: Command): ExecutionResult {
         when (command) {
@@ -56,6 +66,8 @@ class PolicyExecutor @Inject constructor(private val store: ActivePolicyStore) :
             )
 
             is Command.ClearAppPolicy -> store.set(null)
+
+            is Command.GuardFeeds -> store.guardFeeds(command.packages)
 
             else -> return ExecutionResult.Failed("Not a policy command: ${command::class.simpleName}")
         }

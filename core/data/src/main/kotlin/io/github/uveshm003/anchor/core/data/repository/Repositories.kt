@@ -57,6 +57,7 @@ data class UserSettings(
     val emergencyQuotaPerWeek: Int,
     val onboardingCompleted: Boolean,
     val defaultModeId: ModeId?,
+    val alwaysBlockedFeeds: Set<String> = emptySet(),
 )
 
 interface SettingsRepository {
@@ -70,6 +71,9 @@ interface SettingsRepository {
 
     /** Rejected while a session is active (the quota can't be raised to escape one). */
     suspend fun setEmergencyQuota(perWeek: Int): QuotaChange
+
+    /** Blocks [packageName]'s short-form feed all the time, or stops; the engine passes it to the blocker. */
+    suspend fun setFeedAlwaysBlocked(packageName: String, blocked: Boolean)
 }
 
 enum class QuotaChange { Changed, RejectedSessionActive, RejectedOutOfRange }

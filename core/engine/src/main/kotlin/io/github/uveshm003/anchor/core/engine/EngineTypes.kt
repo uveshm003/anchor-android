@@ -71,6 +71,8 @@ data class Environment(
     val bootCount: Int = 0,
     /** The user's current time zone, for schedule windows. */
     val zone: ZoneId = ZoneOffset.UTC,
+    /** Apps whose short-form feed is blocked all the time, session or not (Settings; ADR 0012). */
+    val alwaysBlockedFeeds: Set<String> = emptySet(),
 )
 
 const val DEFAULT_EMERGENCY_QUOTA = 3
@@ -146,6 +148,9 @@ enum class ReconcileCause {
 
     /** A mode was saved, deleted or reordered (schedules and trigger registrations follow). */
     ModesChanged,
+
+    /** A setting the engine passes on changed (the always-blocked feeds). */
+    SettingsChanged,
 }
 
 /** Side effects for the Android executors. Every command has a stable [id]; executors dedupe by it. */
@@ -218,6 +223,11 @@ sealed interface Command {
     @Serializable
     @SerialName("cancel_recovery")
     data class CancelRecovery(override val id: String, val sessionId: SessionId) : Command
+
+    /** Block these apps' short-form feeds all the time, session or not; empty stops it (ADR 0012). */
+    @Serializable
+    @SerialName("guard_feeds")
+    data class GuardFeeds(override val id: String, val packages: Set<String>) : Command
 }
 
 /** What happened, for the UI. Rejections and ignores are values, never exceptions. */
