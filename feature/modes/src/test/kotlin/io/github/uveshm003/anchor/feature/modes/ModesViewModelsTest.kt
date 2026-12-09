@@ -374,6 +374,25 @@ class ModesViewModelsTest {
     }
 
     @Test
+    fun wifi_observation_only_runs_while_choosing_or_editing_a_network() = runTest {
+        val network = WifiConnection("Office", null)
+        val wifi = MutableStateFlow<WifiConnection?>(network)
+        val vm = editor(wifi = wifi)
+        vm.uiState.test {
+            while (awaitItem().loading) Unit
+            assertThat(wifi.subscriptionCount.value).isEqualTo(0)
+            vm.setTrigger(TriggerChange.WifiSetup(open = true))
+            assertThat(expectMostRecentItem().currentWifi).isEqualTo(network)
+            vm.setTrigger(TriggerChange.Wifi(WifiDraft(network.ssid, null)))
+            assertThat(wifi.subscriptionCount.value).isEqualTo(1)
+            vm.setTrigger(TriggerChange.Wifi(null))
+            assertThat(expectMostRecentItem().currentWifi).isNull()
+            assertThat(wifi.subscriptionCount.value).isEqualTo(0)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun wifi_setup_follows_location_access_and_saves_the_chosen_access_point() = runTest {
         val repo = FakeModeRepository()
         val device = FakeDeviceSetup(denied = setOf(TriggerPermission.Location, TriggerPermission.BackgroundLocation))

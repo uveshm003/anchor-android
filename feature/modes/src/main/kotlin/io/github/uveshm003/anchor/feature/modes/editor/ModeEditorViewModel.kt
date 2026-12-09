@@ -41,9 +41,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -219,9 +221,17 @@ class ModeEditorViewModel @Inject constructor(
     /** Bumped after a permission result: location access and the current network are read again. */
     private val accessChecks = MutableStateFlow(0)
 
+    private val wifiChoiceVisible = editor.map { it.wifiSetup || it.draft.wifi != null }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val currentWifi: Flow<WifiConnection?> = accessChecks.flatMapLatest {
-        if (sources.device.granted(TriggerPermission.Location)) sources.wifi.current() else flowOf(null)
+    private val currentWifi: Flow<WifiConnection?> = wifiChoiceVisible.flatMapLatest { visible ->
+        if (visible) {
+            accessChecks.flatMapLatest {
+                if (sources.device.granted(TriggerPermission.Location)) sources.wifi.current() else flowOf(null)
+            }
+        } else {
+            flowOf(null)
+        }
     }
 
     val uiState: StateFlow<ModeEditorUiState> = combine(
