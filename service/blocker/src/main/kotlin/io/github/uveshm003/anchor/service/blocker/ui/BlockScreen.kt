@@ -3,6 +3,7 @@ package io.github.uveshm003.anchor.service.blocker.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,64 @@ fun BlockScreen(
     modifier: Modifier = Modifier,
     feed: FeedBlock? = null,
 ) {
+    BlockFrame(title = stringResource(R.string.service_blocker_title, policy.modeName), modifier = modifier) {
+        val minutes = Duration.between(policy.startedAt, now).toMinutes().coerceAtLeast(0).toInt()
+        Text(
+            text = pluralStringResource(R.plurals.service_blocker_elapsed, minutes, minutes),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (feed != null) {
+            Text(
+                text = stringResource(
+                    when (feed.kind) {
+                        FeedKind.Shorts -> R.string.service_blocker_feed_shorts
+                        FeedKind.Reels -> R.string.service_blocker_feed_reels
+                    },
+                    feed.appLabel,
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Text(
+            text = howItEnds(policy, zone),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        AnchorButton(
+            text = stringResource(
+                if (feed != null) R.string.service_blocker_go_back else R.string.service_blocker_go_home,
+            ),
+            onClick = onLeave,
+        )
+        TextButton(onClick = onEmergencyUnlock) { Text(stringResource(R.string.service_blocker_emergency)) }
+    }
+}
+
+/**
+ * A short-form feed blocked all the time from Settings (ADR 0012). There's no session to end, so no exit rule or
+ * emergency unlock: it says where to turn the setting off, and "Go back" leaves the feed.
+ */
+@Composable
+fun FeedGuardScreen(feed: FeedBlock, onGoBack: () -> Unit, modifier: Modifier = Modifier) {
+    val title = when (feed.kind) {
+        FeedKind.Shorts -> R.string.service_blocker_always_shorts
+        FeedKind.Reels -> R.string.service_blocker_always_reels
+    }
+    BlockFrame(title = stringResource(title, feed.appLabel), modifier = modifier) {
+        Text(
+            text = stringResource(R.string.service_blocker_always_body),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        AnchorButton(text = stringResource(R.string.service_blocker_go_back), onClick = onGoBack)
+    }
+}
+
+/** The anchor icon and a heading, then [content], centred and scrollable (200 % font). */
+@Composable
+private fun BlockFrame(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
             Column(
@@ -66,42 +125,12 @@ fun BlockScreen(
                     modifier = Modifier.size(64.dp),
                 )
                 Text(
-                    text = stringResource(R.string.service_blocker_title, policy.modeName),
+                    text = title,
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
-                val minutes = Duration.between(policy.startedAt, now).toMinutes().coerceAtLeast(0).toInt()
-                Text(
-                    text = pluralStringResource(R.plurals.service_blocker_elapsed, minutes, minutes),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (feed != null) {
-                    Text(
-                        text = stringResource(
-                            when (feed.kind) {
-                                FeedKind.Shorts -> R.string.service_blocker_feed_shorts
-                                FeedKind.Reels -> R.string.service_blocker_feed_reels
-                            },
-                            feed.appLabel,
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                Text(
-                    text = howItEnds(policy, zone),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                AnchorButton(
-                    text = stringResource(
-                        if (feed != null) R.string.service_blocker_go_back else R.string.service_blocker_go_home,
-                    ),
-                    onClick = onLeave,
-                )
-                TextButton(onClick = onEmergencyUnlock) { Text(stringResource(R.string.service_blocker_emergency)) }
+                content()
             }
         }
     }

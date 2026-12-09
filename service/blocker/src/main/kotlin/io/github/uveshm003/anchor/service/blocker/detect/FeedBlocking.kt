@@ -4,10 +4,16 @@ import io.github.uveshm003.anchor.core.model.AppPolicy
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Which visible apps need their layout checked for a short-form feed (ADR 0012). Pure. */
+/**
+ * Which visible apps need their layout checked for a short-form feed (ADR 0012): feeds the session's [policy]
+ * blocks, and [alwaysBlocked] feeds, unless the session already blocks the whole app. Pure.
+ */
 object FeedDecider {
-    fun watched(visible: Set<String>, policy: AppPolicy, ownPackage: String): Set<String> =
-        visible.filterTo(mutableSetOf()) { it != ownPackage && policy.blocksFeedOf(it) }
+    fun watched(visible: Set<String>, policy: AppPolicy?, alwaysBlocked: Set<String>, ownPackage: String): Set<String> =
+        visible.filterTo(mutableSetOf()) { pkg ->
+            val feedBlocked = pkg in alwaysBlocked || policy?.blocksFeedOf(pkg) == true
+            pkg != ownPackage && feedBlocked && policy?.blocks(pkg) != true
+        }
 }
 
 /**

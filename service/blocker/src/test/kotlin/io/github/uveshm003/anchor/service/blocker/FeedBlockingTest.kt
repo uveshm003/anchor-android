@@ -2,18 +2,47 @@ package io.github.uveshm003.anchor.service.blocker
 
 import com.google.common.truth.Truth.assertThat
 import io.github.uveshm003.anchor.core.model.AppPolicy
+import io.github.uveshm003.anchor.core.model.ExitRule
+import io.github.uveshm003.anchor.core.model.SessionId
 import io.github.uveshm003.anchor.service.blocker.detect.FeedChecks
 import io.github.uveshm003.anchor.service.blocker.detect.FeedDecider
 import io.github.uveshm003.anchor.service.blocker.detect.FeedExitRequests
+import io.github.uveshm003.anchor.service.blocker.policy.ActivePolicy
+import io.github.uveshm003.anchor.service.blocker.ui.BlockView
+import java.time.Instant
 import org.junit.Test
 
 class FeedBlockingTest {
     @Test
     fun `only visible apps with a blocked feed are watched, never Anchor or a fully blocked app`() {
         val policy = AppPolicy.BlockList(setOf(SOCIAL), feeds = setOf(YOUTUBE, SOCIAL, OWN))
+        val visible = setOf(YOUTUBE, SOCIAL, OWN, MAPS)
 
-        assertThat(FeedDecider.watched(setOf(YOUTUBE, SOCIAL, OWN, MAPS), policy, OWN)).containsExactly(YOUTUBE)
-        assertThat(FeedDecider.watched(setOf(MAPS), policy, OWN)).isEmpty()
+        assertThat(FeedDecider.watched(visible, policy, emptySet(), OWN)).containsExactly(YOUTUBE)
+        assertThat(FeedDecider.watched(setOf(MAPS), policy, emptySet(), OWN)).isEmpty()
+        // Always-on feeds count with or without a session, but a session that blocks the whole app wins.
+        assertThat(FeedDecider.watched(visible, null, setOf(MAPS, OWN), OWN)).containsExactly(MAPS)
+        assertThat(FeedDecider.watched(visible, policy, setOf(SOCIAL, MAPS), OWN)).containsExactly(YOUTUBE, MAPS)
+    }
+
+    @Test
+    fun `the block screen shows the session, the always-on feed block, or closes`() {
+        val session = ActivePolicy(
+            SessionId(1),
+            "Deep work",
+            AppPolicy.BlockList(setOf(SOCIAL), feeds = setOf(YOUTUBE)),
+            Instant.EPOCH,
+            ExitRule.RequiresAnchor(),
+            endsAt = null,
+            requiredAnchorName = null,
+        )
+
+        assertThat(BlockView.of(session, emptySet(), feedApp = null)).isEqualTo(BlockView.Session(session, null))
+        assertThat(BlockView.of(null, setOf(YOUTUBE), feedApp = null)).isNull()
+        assertThat(BlockView.of(session, setOf(YOUTUBE), YOUTUBE)).isEqualTo(BlockView.Session(session, YOUTUBE))
+        assertThat(BlockView.of(session, setOf(MAPS), MAPS)).isEqualTo(BlockView.AlwaysOn(MAPS))
+        assertThat(BlockView.of(null, setOf(YOUTUBE), YOUTUBE)).isEqualTo(BlockView.AlwaysOn(YOUTUBE))
+        assertThat(BlockView.of(null, emptySet(), YOUTUBE)).isNull()
     }
 
     @Test

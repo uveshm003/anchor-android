@@ -34,8 +34,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.uveshm003.anchor.core.designsystem.component.AnchorIcons
+import io.github.uveshm003.anchor.core.designsystem.component.AnchorListRow
 import io.github.uveshm003.anchor.core.designsystem.component.AnchorTopAppBar
+import io.github.uveshm003.anchor.core.designsystem.component.ListRowTrailing
 import io.github.uveshm003.anchor.core.designsystem.component.SectionHeader
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.nfc.NfcAvailability
 
 @Composable
@@ -46,14 +49,19 @@ fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel()) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    SettingsScreen(state = state, open = { context.open(it) })
+    SettingsScreen(state = state, open = { context.open(it) }, onFeed = viewModel::setFeedAlwaysBlocked)
 }
 
 /** Where a setup check sends the user. */
 enum class SetupLink { Accessibility, AppDetails, BatteryOptimization, DontKillMyApp, NfcSettings }
 
 @Composable
-fun SettingsScreen(state: SetupState, open: (SetupLink) -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    state: SetupState,
+    open: (SetupLink) -> Unit,
+    onFeed: (packageName: String, alwaysBlocked: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Scaffold(
         modifier = modifier,
         topBar = { AnchorTopAppBar(title = stringResource(R.string.feature_settings_title)) },
@@ -71,6 +79,10 @@ fun SettingsScreen(state: SetupState, open: (SetupLink) -> Unit, modifier: Modif
                 BlockingCheck(state, open)
                 BatteryCheck(state, open)
                 NfcCheck(state.nfc, open)
+                if (state.feeds.isNotEmpty()) {
+                    SectionHeader(stringResource(R.string.feature_settings_feeds))
+                    state.feeds.forEach { FeedSwitch(it, state.blockerEnabled, onFeed) }
+                }
             }
         }
     }
@@ -121,6 +133,26 @@ private fun NfcCheck(nfc: NfcAvailability, open: (SetupLink) -> Unit) {
             LinkButton(R.string.feature_settings_open_nfc) { open(SetupLink.NfcSettings) }
         }
     }
+}
+
+/** Blocks a feed outside sessions too; the supporting text says how to undo it (ADR 0012). */
+@Composable
+private fun FeedSwitch(feed: FeedSetting, blockerEnabled: Boolean, onFeed: (String, Boolean) -> Unit) {
+    val title = when (feed.kind) {
+        FeedKind.Shorts -> R.string.feature_settings_feed_shorts
+        FeedKind.Reels -> R.string.feature_settings_feed_reels
+    }
+    val body = when {
+        feed.alwaysBlocked && !blockerEnabled -> stringResource(R.string.feature_settings_feed_needs_blocking)
+        feed.alwaysBlocked -> stringResource(R.string.feature_settings_feed_on)
+        else -> stringResource(R.string.feature_settings_feed_off, feed.label)
+    }
+    AnchorListRow(
+        title = stringResource(title, feed.label),
+        supportingText = body,
+        leadingIcon = AnchorIcons.Block,
+        trailing = ListRowTrailing.Switch(feed.alwaysBlocked) { on -> onFeed(feed.packageName, on) },
+    )
 }
 
 @Composable

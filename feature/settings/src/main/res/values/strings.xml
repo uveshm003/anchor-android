@@ -20,4 +20,10 @@
     <string name="feature_settings_nfc_off">Off. Turn on NFC to use NFC anchors.</string>
     <string name="feature_settings_open_nfc">Open NFC settings</string>
     <string name="feature_settings_nfc_none">This phone has no NFC. QR code anchors are coming in the next update.</string>
+    <string name="feature_settings_feeds">Shorts and Reels</string>
+    <string name="feature_settings_feed_shorts">Always block %1$s Shorts</string>
+    <string name="feature_settings_feed_reels">Always block %1$s Reels</string>
+    <string name="feature_settings_feed_off">Session or not. The rest of %1$s keeps working.</string>
+    <string name="feature_settings_feed_on">On, session or not. Turn this off to watch them again.</string>
+    <string name="feature_settings_feed_needs_blocking">Turn on App blocking above first, or this can\'t block anything.</string>
 </resources>

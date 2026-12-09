@@ -10,6 +10,7 @@ import io.github.uveshm003.anchor.core.screenshottesting.ScreenshotVariant
 import io.github.uveshm003.anchor.service.blocker.policy.ActivePolicy
 import io.github.uveshm003.anchor.service.blocker.ui.BlockScreen
 import io.github.uveshm003.anchor.service.blocker.ui.FeedBlock
+import io.github.uveshm003.anchor.service.blocker.ui.FeedGuardScreen
 import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.Rule
@@ -56,6 +57,13 @@ class BlockScreenScreenshotTest(variant: ScreenshotVariant) {
         policy(ExitRule.RequiresAnchor()),
         feed = FeedBlock("YouTube", FeedKind.Shorts),
     )
+
+    @Test
+    fun alwaysOnShorts() = screenshot.capture("block_screen_always_shorts") { dark ->
+        AnchorTheme(darkTheme = dark, dynamicColor = false) {
+            FeedGuardScreen(FeedBlock("YouTube", FeedKind.Shorts), onGoBack = {})
+        }
+    }
 
     companion object {
         @JvmStatic

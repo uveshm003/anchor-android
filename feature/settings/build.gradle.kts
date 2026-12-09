@@ -4,5 +4,6 @@ plugins {
 
 dependencies {
     implementation(projects.core.data)
+    implementation(projects.core.feeds)
     implementation(projects.core.nfc)
 }

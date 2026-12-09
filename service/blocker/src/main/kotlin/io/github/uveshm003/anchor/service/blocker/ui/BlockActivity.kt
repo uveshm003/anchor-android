@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,7 +26,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Full-screen block screen (ADR 0006). Back and "Go home" go to the launcher; it closes when the session ends. For a
- * blocked short-form feed ([EXTRA_FEED_APP]), Back and "Go back" leave the feed and keep the app (ADR 0012).
+ * blocked short-form feed ([EXTRA_FEED_APP]), Back and "Go back" leave the feed and keep the app; a feed blocked all
+ * the time shows [FeedGuardScreen] and closes when that setting is turned off (ADR 0012).
  */
 @AndroidEntryPoint
 class BlockActivity : ComponentActivity() {
@@ -49,23 +51,30 @@ class BlockActivity : ComponentActivity() {
         )
         setContent {
             val policy by store.active.collectAsStateWithLifecycle()
+            val alwaysBlocked by store.alwaysBlockedFeeds.collectAsStateWithLifecycle()
+            val view = BlockView.of(policy, alwaysBlocked, feedApp)
+            val feed = remember(feedApp) { feedApp?.let(::feedBlock) }
             val now by produceState(clock.instant()) {
                 while (true) {
                     delay(TICK_MS)
                     value = clock.instant()
                 }
             }
-            LaunchedEffect(policy) { if (policy == null) finish() }
+            LaunchedEffect(view == null) { if (view == null) finish() }
             AnchorTheme {
-                policy?.let {
-                    BlockScreen(
-                        policy = it,
+                when (view) {
+                    is BlockView.Session -> BlockScreen(
+                        policy = view.policy,
                         now = now,
                         zone = clock.zone,
                         onLeave = ::leave,
                         onEmergencyUnlock = ::openEmergencyUnlock,
-                        feed = feedApp?.let(::feedBlock),
+                        feed = feed.takeIf { view.feedApp != null },
                     )
+
+                    is BlockView.AlwaysOn -> feed?.let { FeedGuardScreen(it, onGoBack = ::leave) }
+
+                    null -> Unit
                 }
             }
         }

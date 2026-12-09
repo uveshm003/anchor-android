@@ -1,6 +1,7 @@
 package io.github.uveshm003.anchor.feature.settings
 
 import io.github.uveshm003.anchor.core.designsystem.theme.AnchorTheme
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.nfc.NfcAvailability
 import io.github.uveshm003.anchor.core.screenshottesting.ScreenshotRule
 import io.github.uveshm003.anchor.core.screenshottesting.ScreenshotVariant
@@ -15,11 +16,11 @@ class SettingsScreenshotTest(variant: ScreenshotVariant) {
     val screenshot = ScreenshotRule(variant)
 
     private fun capture(name: String, state: SetupState) = screenshot.capture(name) { dark ->
-        AnchorTheme(darkTheme = dark, dynamicColor = false) { SettingsScreen(state, open = {}) }
+        AnchorTheme(darkTheme = dark, dynamicColor = false) { SettingsScreen(state, open = {}, onFeed = { _, _ -> }) }
     }
 
     @Test
-    fun allGood() = capture("settings_ok", SetupState())
+    fun allGood() = capture("settings_ok", SetupState(feeds = listOf(youtube)))
 
     @Test
     fun needsAttention() = capture(
@@ -30,8 +31,11 @@ class SettingsScreenshotTest(variant: ScreenshotVariant) {
             batteryOptimized = true,
             oem = Oem.Xiaomi,
             nfc = NfcAvailability.Disabled,
+            feeds = listOf(youtube.copy(alwaysBlocked = true)),
         ),
     )
+
+    private val youtube = FeedSetting("com.google.android.youtube", "YouTube", FeedKind.Shorts, alwaysBlocked = false)
 
     companion object {
         @JvmStatic

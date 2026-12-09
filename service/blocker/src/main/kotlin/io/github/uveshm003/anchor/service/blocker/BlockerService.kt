@@ -25,9 +25,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Detects blocked apps in **all** windows (split-screen, PiP, bubbles, desktop windows) and shows the block
- * screen (ADR 0006). While a policy blocks a short-form feed, it also reads those apps' layouts to find the feed
- * (ADR 0012). Returns immediately when no session is active. No business logic: the engine decides the policy,
- * [BlockDecider] and [FeedDecider] decide what to block.
+ * screen (ADR 0006). While a session or the always-on setting blocks a short-form feed, it also reads those apps'
+ * layouts to find the feed (ADR 0012). Returns immediately when there's nothing to block. No business logic: the
+ * engine decides the policy, [BlockDecider] and [FeedDecider] decide what to block.
  */
 @AndroidEntryPoint
 class BlockerService : AccessibilityService() {
@@ -50,13 +50,16 @@ class BlockerService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val active = store.active.value
-        readLayouts(active?.policy?.feeds.orEmpty().isNotEmpty())
-        if (active == null) return
+        val alwaysBlocked = store.alwaysBlockedFeeds.value
+        readLayouts(alwaysBlocked.isNotEmpty() || active?.policy?.feeds.orEmpty().isNotEmpty())
+        if (active == null && alwaysBlocked.isEmpty()) return
         val windowList = windows
         val visible = windowList.toSnapshot().visiblePackages().ifEmpty { setOfNotNull(event.packageName?.toString()) }
-        val blocked = BlockDecider.blocked(visible, active.policy, packageName)
-        val feeds = feedsOnScreen(event, windowList, FeedDecider.watched(visible, active.policy, packageName))
-        debouncer.newlyBlocked(active.sessionId, blocked + feeds).forEach { pkg ->
+        val blocked = active?.let { BlockDecider.blocked(visible, it.policy, packageName) }.orEmpty()
+        val watched = FeedDecider.watched(visible, active?.policy, alwaysBlocked, packageName)
+        val feeds = feedsOnScreen(event, windowList, watched)
+        // Block attempts are counted per session; an always-on feed block outside one isn't recorded.
+        active?.let { debouncer.newlyBlocked(it.sessionId, blocked + feeds) }?.forEach { pkg ->
             scope.launch { recorder.record(active.sessionId, pkg) }
         }
         if (blocked.isNotEmpty() || feeds.isNotEmpty()) {
@@ -90,7 +93,7 @@ class BlockerService : AccessibilityService() {
         }
     }
 
-    /** Layout events and view IDs only while a feed is blocked; otherwise window changes only (ADR 0012). */
+    /** Layout events and view IDs only while a feed is blocked (session or always-on); else window changes only. */
     private fun readLayouts(on: Boolean) {
         if (on == readingLayouts) return
         val info = serviceInfo ?: return

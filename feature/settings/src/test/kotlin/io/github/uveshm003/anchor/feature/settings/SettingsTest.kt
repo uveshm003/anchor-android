@@ -4,9 +4,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.github.uveshm003.anchor.core.data.platform.DeviceSetup
+import io.github.uveshm003.anchor.core.data.repository.InstalledApp
+import io.github.uveshm003.anchor.core.feeds.FeedKind
 import io.github.uveshm003.anchor.core.nfc.NfcAvailability
 import io.github.uveshm003.anchor.core.testing.MainDispatcherRule
 import io.github.uveshm003.anchor.core.testing.data.FakeBlockerStatus
+import io.github.uveshm003.anchor.core.testing.data.FakeInstalledAppsRepository
+import io.github.uveshm003.anchor.core.testing.data.FakeSettingsRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +40,7 @@ class SettingsTest {
 
     @Test
     fun reports_each_check_and_refreshes_on_return() = runTest {
-        val vm = SettingsViewModel(blocker, device) { nfc }
+        val vm = SettingsViewModel(blocker, device, FakeInstalledAppsRepository(), FakeSettingsRepository()) { nfc }
         vm.uiState.test {
             val first = expectMostRecentItem()
             assertThat(first.blockerEnabled).isFalse()
@@ -54,5 +58,30 @@ class SettingsTest {
             val fixed = expectMostRecentItem()
             assertThat(fixed).isEqualTo(SetupState(blockerEnabled = true))
         }
+    }
+
+    @Test
+    fun lists_installed_feed_apps_and_saves_the_always_on_switch() = runTest {
+        val apps = FakeInstalledAppsRepository(
+            listOf(InstalledApp(YOUTUBE, "YouTube"), InstalledApp("com.maps", "Maps")),
+        )
+        val settings = FakeSettingsRepository()
+        val vm = SettingsViewModel(blocker, device, apps, settings) { nfc }
+        vm.uiState.test {
+            assertThat(expectMostRecentItem().feeds)
+                .containsExactly(FeedSetting(YOUTUBE, "YouTube", FeedKind.Shorts, alwaysBlocked = false))
+
+            vm.setFeedAlwaysBlocked(YOUTUBE, blocked = true)
+            vm.setFeedAlwaysBlocked("com.maps", blocked = true) // no feed rules: ignored
+            assertThat(expectMostRecentItem().feeds.single().alwaysBlocked).isTrue()
+            assertThat(settings.settings.value.alwaysBlockedFeeds).containsExactly(YOUTUBE)
+
+            vm.setFeedAlwaysBlocked(YOUTUBE, blocked = false)
+            assertThat(expectMostRecentItem().feeds.single().alwaysBlocked).isFalse()
+        }
+    }
+
+    private companion object {
+        const val YOUTUBE = "com.google.android.youtube"
     }
 }

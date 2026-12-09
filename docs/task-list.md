@@ -31,11 +31,6 @@ nothing new is added there.
 
 ### M7 – Short-form feeds (from Unreel)
 
-- [ ] **T-8** Always-on Shorts and Reels blocking, outside sessions. `needs-approval`
-  - Plan approved: 2026-12-08, an always-on switch in Settings, after T-7.
-  - [ ] Settings has a switch per supported app; when on, its short-form feed is blocked with no session
-  - [ ] The block screen says why and offers "Go back"; Settings explains how to turn it off
-  - Blocked by: T-7
 - [ ] **T-9** Instagram Reels rules.
   - [ ] Sanitised Instagram fixtures (Reels tab, a reel opened from a DM, DMs, search, feed) captured on a
     real phone, and rules that pass them
@@ -86,6 +81,10 @@ nothing new is added there.
   - Done 2026-12-08: emulator check on YouTube 1561317016 (Home, search, a regular video open; the Shorts tab
     and a Short from the Home shelf blocked; Go back and system Back land on Home; emergency unlock opens).
     Subscriptions is covered by the rule tests on its fixture, not on the emulator.
+- [x] **T-8** Always-on Shorts and Reels blocking, outside sessions. `needs-approval`
+  - Plan approved: 2026-12-08, an always-on switch in Settings, after T-7.
+  - [x] Settings has a switch per supported app; when on, its short-form feed is blocked with no session
+  - [x] The block screen says why and offers "Go back"; Settings explains how to turn it off
 
 ### M6 – Hardening & release
 
