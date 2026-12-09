@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,9 +61,10 @@ data class OnboardingActions(
 
 @Composable
 fun OnboardingScreen(step: OnboardingStep, actions: OnboardingActions, modifier: Modifier = Modifier) {
+    val scrollState = key(step) { rememberScrollState() }
     Surface(modifier.fillMaxSize()) {
         Box(
-            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()),
+            Modifier.safeDrawingPadding().verticalScroll(scrollState),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
